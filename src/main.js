@@ -14,7 +14,14 @@
       this.particles = new P.ParticleSystem();
       this.scenery = new P.Scenery();
       this.treats = new P.TreatManager();
-      this.herd = new P.HerdManager(this.scenery, this.particles, this.treats);
+      this.wildlife = new P.WildlifeAndSkyFX(this.scenery);
+      this.herd = new P.HerdManager(this.scenery, this.particles, this.treats, this.wildlife);
+      this.herd.onBondChanged = () => {
+        P.Presets.saveState(this.state);
+        if (this.ui && this.ui.activeDrawer === 'herd') {
+          this.ui.refreshHerdPanel();
+        }
+      };
 
       this.pointer = {
         x: -999,
@@ -45,6 +52,7 @@
       this.canvas.height = Math.round(this.height * this.dpr);
       this.scenery.resize(this.width, this.height);
       this.particles.resize(this.width, this.height);
+      this.wildlife.resize(this.width, this.height);
       this.herd.resize(this.width, this.height);
     }
 
@@ -69,8 +77,9 @@
 
         if (!this.treats.modeActive) {
           const hit = this.herd.hitTest(e.clientX, e.clientY);
+          const overTree = !hit && this.scenery.hitTestAppleTree(e.clientX, e.clientY, this.state.scenery);
           this.herd.hoveredHorseId = hit ? hit.config.id : null;
-          this.canvas.classList.toggle('cursor-pointer', !!hit);
+          this.canvas.classList.toggle('cursor-pointer', !!hit || overTree);
         } else {
           this.herd.hoveredHorseId = null;
           this.canvas.classList.remove('cursor-pointer');
@@ -94,22 +103,32 @@
 
         const bounds = this.scenery.getPastureBounds();
 
+        // 0. Interactive Apple Tree: clicking the canopy shakes down a ripe red apple!
+        if (this.scenery.hitTestAppleTree(x, y, this.state.scenery)) {
+          const drop = this.scenery.shakeAppleTree();
+          this.treats.dropAppleFromTree(drop.startX, drop.startY, drop.landX, drop.landY);
+          this.particles.spawnSparkles(drop.startX, drop.startY, 5, '#e8f5b8');
+          return;
+        }
+
         // 1. Treat mode: drop treat onto meadow or feed directly to clicked horse!
         if (this.treats.modeActive) {
           const hit = this.herd.hitTest(x, y);
           if (hit) {
+            const handType = this.treats.getActiveHandType();
             const muz = this.herd.getHorseMuzzleWorld(hit);
-            this.herd.startEatingTreat(hit, this.treats.selectedType, {
+            this.herd.startEatingTreat(hit, handType, {
               isHand: true,
               localX: 88,
               localY: -98,
             });
-            this.particles.spawnSparkles(muz.x, muz.y, 7, '#ffeb9e');
+            this.treats.onHandTreatConsumed();
+            this.particles.spawnSparkles(muz.x, muz.y, handType === 'goldenCarrot' ? 11 : 7, '#ffeb9e');
             return;
           }
           const treatY = clamp(y, bounds.top - 8, bounds.bottom + 24);
-          this.treats.dropTreat(clamp(x, 60, this.width - 60), treatY);
-          this.particles.spawnSparkles(x, treatY - 6, 4, '#fff2c2');
+          const droppedType = this.treats.dropTreat(clamp(x, 60, this.width - 60), treatY);
+          this.particles.spawnSparkles(x, treatY - 6, droppedType === 'goldenCarrot' ? 8 : 4, '#fff2c2');
           return;
         }
 
@@ -251,10 +270,13 @@
       this.time += dt;
 
       const theme = P.Presets.getResolvedTheme(this.state.scenery);
+      this.particles.setAmbientType(theme.particleType);
 
       // Update world simulation
+      this.scenery.update(dt);
       this.treats.update(dt);
       this.herd.update(dt, this.time, this.pointer, this.state.scenery, theme);
+      this.wildlife.update(dt, this.time, theme, this.herd, this.state.scenery);
       this.particles.update(dt, this.time, this.state.scenery.ambientParticles);
 
       // Keep bottom-center horse / pair control bars cleanly synced
@@ -266,9 +288,11 @@
       ctx.scale(this.dpr, this.dpr);
 
       this.scenery.drawBackground(ctx, theme, this.state.scenery, this.time);
+      this.wildlife.drawSkyLayer(ctx, theme, this.time);
       this.particles.drawRipples(ctx);
       this.treats.drawDroppedTreats(ctx, this.time);
       this.herd.draw(ctx, theme, this.time);
+      this.wildlife.drawForegroundLayer(ctx, this.time);
       this.particles.drawEffects(ctx);
       this.scenery.drawForegroundGrass(ctx, theme, this.time);
       this.particles.drawAmbient(ctx, this.time, this.state.scenery.ambientParticles);

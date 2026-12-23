@@ -33,6 +33,7 @@
         fireflies: 40,
         snow: 95,
         petals: 48,
+        rain: 145,
       };
       const count = countMap[type] || 36;
       this.ambient = [];
@@ -73,6 +74,18 @@
           phase: Math.random() * Math.PI * 2,
           freq: 1.1 + Math.random() * 1.5,
           alpha: 0.45 + Math.random() * 0.48,
+        };
+      }
+
+      if (type === 'rain') {
+        return {
+          type,
+          x: Math.random() * (w + 180) - 60,
+          y: randomY ? Math.random() * h : -30,
+          vx: -95 - Math.random() * 45,
+          vy: 470 + Math.random() * 210,
+          len: 12 + Math.random() * 14,
+          alpha: 0.24 + Math.random() * 0.34,
         };
       }
 
@@ -164,11 +177,13 @@
 
     spawnCrumbs(x, y, treatType) {
       const color =
-        treatType === 'carrot'
-          ? '#f08632'
-          : treatType === 'apple'
-            ? '#f5ebd1'
-            : '#ffffff';
+        treatType === 'goldenCarrot'
+          ? '#ffd859'
+          : treatType === 'carrot'
+            ? '#f08632'
+            : treatType === 'apple'
+              ? '#f5ebd1'
+              : '#ffffff';
       for (let i = 0; i < 4; i++) {
         this.effects.push({
           kind: 'crumb',
@@ -184,12 +199,23 @@
       }
     }
 
+    spawnRainSplash(x, y) {
+      this.ripples.push({
+        x,
+        y,
+        age: 0,
+        maxAge: 0.42,
+        small: true,
+      });
+    }
+
     spawnMeadowRipple(x, y) {
       this.ripples.push({
         x,
         y,
         age: 0,
         maxAge: 0.75,
+        small: false,
       });
     }
 
@@ -215,6 +241,19 @@
               p.x = Math.random() * (w + 100);
             }
             if (p.x < -20) p.x = w + 20;
+          } else if (p.type === 'rain') {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.y > h + 20 || p.x < -80) {
+              if (p.y > h * 0.62 && Math.random() < 0.22 && this.ripples.length < 22) {
+                this.spawnRainSplash(
+                  clamp(p.x, 20, w - 20),
+                  h * (0.64 + Math.random() * 0.32)
+                );
+              }
+              p.y = -20 - Math.random() * 50;
+              p.x = Math.random() * (w + 220) - 40;
+            }
           } else if (p.type === 'petals') {
             p.x += (p.vx + Math.sin(time * p.freq + p.phase) * 16) * dt;
             p.y += (p.vy + Math.cos(time * p.freq * 0.8 + p.phase) * 8) * dt;
@@ -271,11 +310,13 @@
         const r = this.ripples[i];
         const t = r.age / r.maxAge;
         const alpha = (1 - t) * 0.55;
-        const rx = lerp(8, 38, t);
+        const rx = r.small ? lerp(2, 13, t) : lerp(8, 38, t);
         const ry = rx * 0.36;
         ctx.save();
-        ctx.strokeStyle = `rgba(255, 248, 224, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = 2 * (1 - t * 0.5);
+        ctx.strokeStyle = r.small
+          ? `rgba(212, 232, 248, ${(alpha * 0.7).toFixed(3)})`
+          : `rgba(255, 248, 224, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = (r.small ? 1.1 : 2) * (1 - t * 0.5);
         ctx.beginPath();
         ctx.ellipse(r.x, r.y, rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -358,6 +399,16 @@
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
+        } else if (p.type === 'rain') {
+          ctx.save();
+          ctx.strokeStyle = `rgba(214, 232, 248, ${p.alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.25;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + p.vx * (p.len / p.vy), p.y + p.len);
+          ctx.stroke();
           ctx.restore();
         } else if (p.type === 'petals') {
           ctx.save();

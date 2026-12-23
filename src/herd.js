@@ -17,16 +17,34 @@
   }
 
   class HerdManager {
-    constructor(scenery, particles, treats) {
+    constructor(scenery, particles, treats, wildlife) {
       this.scenery = scenery;
       this.particles = particles;
       this.treats = treats;
+      this.wildlife = wildlife || null;
+      this.onBondChanged = null;
       this.horses = [];
       this.selectedHorseId = null;
       this.pairedHorseId = null;
       this.hoveredHorseId = null;
       this.width = 1920;
       this.height = 1080;
+    }
+
+    isSpecialLovePair(a, b) {
+      if (!a || !b || a === b) return false;
+      const na = String(a.config.name || '').trim().toLowerCase();
+      const nb = String(b.config.name || '').trim().toLowerCase();
+      const isAna = (n) => n === 'ana' || n === 'bubu';
+      const isSeby = (n) => n === 'seby' || n === 'dudu';
+      return (isAna(na) && isSeby(nb)) || (isSeby(na) && isAna(nb));
+    }
+
+    addBond(horse, delta) {
+      if (!horse || !horse.config) return;
+      const cur = typeof horse.config.bond === 'number' ? horse.config.bond : 15;
+      horse.config.bond = clamp(cur + delta, 0, 100);
+      if (this.onBondChanged) this.onBondChanged(horse);
     }
 
     resize(w, h) {
@@ -146,7 +164,16 @@
         petAmount: 0,
         petTimer: 0,
 
-        // Social herd interactions ('greet' | 'nuzzle' | 'grazeTogether' | 'playBow' | 'chase' | 'race' | 'playRun')
+        // Beta extras: Golden Carrot sparkle aura, kiss blushing, butterfly curiosity, cursor eye tracking
+        goldenAuraTimer: 0,
+        magicSparkleCooldown: 0,
+        isKissing: false,
+        hasButterflyOnNose: false,
+        cursorLocalDirX: 0,
+        cursorLocalDirY: 0,
+        bondPranceTimer: 0,
+
+        // Social herd interactions ('greet' | 'nuzzle' | 'grazeTogether' | 'playBow' | 'chase' | 'race' | 'kiss' | 'playRun')
         social: null,
         socialCooldown: 4 + index * 2.5,
         socialGreetAmount: 0,
@@ -270,11 +297,20 @@
       horse.petTimer = 2.4;
       horse.targetGraze = 0;
       horse.tailSwishBoost = 0.25;
+      this.addBond(horse, 8);
+      const bond = horse.config.bond || 0;
+      if (bond >= 70 && horse.gaitValue < 0.2 && !horse.eatStage && !horse.social) {
+        // Deeply bonded horses do an adorable brief joyful prance when petted!
+        horse.bondPranceTimer = 1.4;
+        horse.socialPlayPhase = 0;
+      }
       const muz = this.getHorseMuzzleWorld(horse);
-      const neckX = horse.x + horse.facing * 32 * horse.scale;
-      const neckY = horse.y - 122 * horse.scale;
-      this.particles.spawnHearts((muz.x + neckX) * 0.5, neckY - 8, 5);
-      this.particles.spawnSparkles(neckX, neckY, 6, '#ffe89c');
+      const secret = P.HorseRenderer.getNameSecret(horse.config.name);
+      const isShort = secret === 'hedgehog' || secret === 'pig';
+      const neckX = horse.x + horse.facing * (isShort ? 22 : 32) * horse.scale;
+      const neckY = horse.y - (isShort ? 78 : 122) * horse.scale;
+      this.particles.spawnHearts((muz.x + neckX) * 0.5, neckY - 8, bond >= 60 ? 7 : 5);
+      this.particles.spawnSparkles(neckX, neckY, bond >= 60 ? 8 : 6, '#ffe89c');
     }
 
     callHorseTo(horse, worldX, worldY) {
@@ -343,6 +379,21 @@
     }
 
     getHorseMuzzleWorld(horse) {
+      const secret = P.HorseRenderer.getNameSecret(horse.config.name);
+      if (secret === 'hedgehog') {
+        const drop = (horse.grazeAmount || 0) * 10 + (horse.eatReachAmount || 0) * 8;
+        return {
+          x: horse.x + 61 * horse.scale * horse.facing,
+          y: horse.y + (-44 + drop) * horse.scale,
+        };
+      }
+      if (secret === 'pig') {
+        const drop = (horse.grazeAmount || 0) * 10 + (horse.eatReachAmount || 0) * 8;
+        return {
+          x: horse.x + 60 * horse.scale * horse.facing,
+          y: horse.y + (-46 + drop) * horse.scale,
+        };
+      }
       if (horse.pose && horse.pose.muzzle) {
         return {
           x: horse.x + horse.pose.muzzle.x * horse.scale * horse.facing,
@@ -356,6 +407,13 @@
     }
 
     getHorseAnchorAbove(horse) {
+      const secret = P.HorseRenderer.getNameSecret(horse.config.name);
+      if (secret === 'hedgehog') {
+        return { x: horse.x + horse.facing * 4 * horse.scale, y: horse.y - 96 * horse.scale };
+      }
+      if (secret === 'pig') {
+        return { x: horse.x + horse.facing * 6 * horse.scale, y: horse.y - 96 * horse.scale };
+      }
       const topY = horse.pose
         ? Math.min(horse.pose.withers.y, horse.pose.poll.y - 18)
         : -158;
@@ -422,6 +480,40 @@
       const avgScale = (leftHorse.scale + rightHorse.scale) * 0.5;
       const midX = clamp((a.x + b.x) * 0.5, 210, this.width - 210);
       const sharedDepth = clamp((a.depthT + b.depthT) * 0.5, 0.2, 0.84);
+
+      if (kind === 'kiss') {
+        // Special Ana/Bubu & Seby/Dudu Kiss! Approaches nose-to-nose, blushes, kisses & writes "I Love You" in the sky!
+        const secL = P.HorseRenderer.getNameSecret(leftHorse.config.name);
+        const secR = P.HorseRenderer.getNameSecret(rightHorse.config.name);
+        const bothShort = (secL === 'hedgehog' || secL === 'pig') && (secR === 'hedgehog' || secR === 'pig');
+        const halfGap = (bothShort ? 66 : 102) * avgScale;
+        const dur = 5.2;
+        leftHorse.social = {
+          kind: 'kiss',
+          partnerId: rightHorse.config.id,
+          phase: 'approach',
+          targetX: midX - halfGap,
+          targetDepth: sharedDepth - 0.015,
+          faceDir: 1,
+          timer: dur,
+          heartSpawned: false,
+          skyTriggered: false,
+          userInitiated: !!isUserTriggered,
+        };
+        rightHorse.social = {
+          kind: 'kiss',
+          partnerId: leftHorse.config.id,
+          phase: 'approach',
+          targetX: midX + halfGap,
+          targetDepth: sharedDepth + 0.015,
+          faceDir: -1,
+          timer: dur,
+          heartSpawned: false,
+          skyTriggered: false,
+          userInitiated: !!isUserTriggered,
+        };
+        return true;
+      }
 
       if (kind === 'greet') {
         const halfGap = 105 * avgScale;
@@ -651,6 +743,10 @@
 
           const dist = Math.hypot(b.x - a.x, b.y - a.y);
           if (dist > 85 && dist < 350 && Math.random() < 0.016) {
+            if (this.isSpecialLovePair(a, b) && Math.random() < 0.36) {
+              this.triggerPairInteraction(a, b, 'kiss', false);
+              return;
+            }
             const roll = Math.random();
             let kind = 'greet';
             if (roll < 0.28) kind = 'greet';
@@ -886,6 +982,29 @@
           this.particles.spawnSparkles(muz.x, muz.y - 14 * hr.scale, 4, '#ffe89e');
           hr.tailSwishBoost = 0.28;
         }
+      } else if (soc.kind === 'kiss') {
+        hr.targetGraze = 0;
+        if (!soc.skyTriggered && hr.config.id < partner.config.id) {
+          soc.skyTriggered = true;
+          this.addBond(hr, 15);
+          this.addBond(partner, 15);
+          if (this.wildlife) {
+            this.wildlife.triggerLoveSkyMessage('I Love You');
+          }
+        }
+        // Sweet continuous bursts of pink hearts & sparkles during the kiss!
+        soc.kissHeartCooldown = (soc.kissHeartCooldown || 0) - dt;
+        if (soc.kissHeartCooldown <= 0 && hr.config.id < partner.config.id) {
+          soc.kissHeartCooldown = 0.75;
+          const muzA = this.getHorseMuzzleWorld(hr);
+          const muzB = this.getHorseMuzzleWorld(partner);
+          const midX = (muzA.x + muzB.x) * 0.5;
+          const midY = (muzA.y + muzB.y) * 0.5 - 12;
+          this.particles.spawnHearts(midX, midY, 5);
+          this.particles.spawnSparkles(midX, midY + 4, 5, '#ffb8d0');
+          hr.tailSwishBoost = 0.3;
+          partner.tailSwishBoost = 0.3;
+        }
       } else {
         // 'greet' or 'nuzzle'
         hr.targetGraze = 0;
@@ -926,6 +1045,12 @@
         if (hr.hoofDustCooldown > 0) hr.hoofDustCooldown = Math.max(0, hr.hoofDustCooldown - dt);
         if (hr.socialCooldown > 0) hr.socialCooldown = Math.max(0, hr.socialCooldown - dt);
         if (hr.petTimer > 0) hr.petTimer = Math.max(0, hr.petTimer - dt);
+        if (hr.goldenAuraTimer > 0) hr.goldenAuraTimer = Math.max(0, hr.goldenAuraTimer - dt);
+        if (hr.magicSparkleCooldown > 0) hr.magicSparkleCooldown = Math.max(0, hr.magicSparkleCooldown - dt);
+        if (hr.bondPranceTimer > 0) {
+          hr.bondPranceTimer = Math.max(0, hr.bondPranceTimer - dt);
+          hr.socialPlayPhase += dt * 4.5;
+        }
 
         hr.petAmount = damp(hr.petAmount, hr.petTimer > 0 ? 1 : 0, 5.5, dt);
         hr.tailSwishBoost = damp(hr.tailSwishBoost, 0, 2.8, dt);
@@ -993,11 +1118,22 @@
         hr.eatChewAmount = damp(hr.eatChewAmount, hr.eatStage === 'chew' ? 1 : 0, 4.8, dt);
 
         const isActiveGreet = !!(hr.social && hr.social.phase === 'active' && hr.social.kind === 'greet');
+        const isActiveKiss = !!(hr.social && hr.social.phase === 'active' && hr.social.kind === 'kiss');
         const isActiveNuzzle = !!(hr.social && hr.social.phase === 'active' && hr.social.kind === 'nuzzle');
-        const isActivePlay = !!(hr.social && hr.social.phase === 'active' && hr.social.kind === 'playBow');
-        hr.socialGreetAmount = damp(hr.socialGreetAmount, isActiveGreet ? 1 : 0, 4.0, dt);
+        const isActivePlay = !!(
+          (hr.social && hr.social.phase === 'active' && hr.social.kind === 'playBow') ||
+          hr.bondPranceTimer > 0
+        );
+        hr.isKissing = isActiveKiss;
+        hr.socialGreetAmount = damp(hr.socialGreetAmount, isActiveGreet || isActiveKiss ? 1 : 0, 4.0, dt);
         hr.socialNuzzleAmount = damp(hr.socialNuzzleAmount, isActiveNuzzle ? 1 : 0, 3.8, dt);
         hr.socialPlayAmount = damp(hr.socialPlayAmount, isActivePlay ? 1 : 0, 4.6, dt);
+
+        // Hold gently still while a butterfly is perched on the nose!
+        if (hr.hasButterflyOnNose && !hr.eatStage && !hr.moveTarget) {
+          hr.targetGait = 0;
+          hr.gaitMode = 'idle';
+        }
 
         const { freq, speed } = getGaitKinematicsSpeed(hr.gaitValue);
         if (hr.gaitValue > 0.015) {
@@ -1025,7 +1161,10 @@
           desiredFaceTurn = 0.34;
         } else if (hr.eatStage === 'chew') {
           desiredFaceTurn = 0.88;
-        } else if (isActiveGreet || isActiveNuzzle || isActivePlay) {
+        } else if (hr.hasButterflyOnNose) {
+          desiredFaceTurn = 0.84;
+          desiredLookPitch = 0.16;
+        } else if (isActiveGreet || isActiveKiss || isActiveNuzzle || isActivePlay) {
           desiredFaceTurn = 0.38;
         } else if (hr.petTimer > 0) {
           desiredFaceTurn = 0.92;
@@ -1040,22 +1179,51 @@
           desiredFaceTurn = 0.18;
         }
 
+        // Compute normalized local cursor gaze vector for Long Drive Eyes & bonded curiosity!
+        const headWorldX = hr.x + hr.facing * 54 * hr.scale;
+        const headWorldY = hr.y - 120 * hr.scale;
+        if (pointer.active) {
+          const dxP = (pointer.x - headWorldX) * hr.facing;
+          const dyP = pointer.y - headWorldY;
+          const distP = Math.hypot(dxP, dyP) || 1;
+          hr.cursorLocalDirX = damp(hr.cursorLocalDirX, clamp(dxP / Math.max(120, distP), -1, 1), 8, dt);
+          hr.cursorLocalDirY = damp(hr.cursorLocalDirY, clamp(dyP / Math.max(120, distP), -1, 1), 8, dt);
+        } else {
+          hr.cursorLocalDirX = damp(hr.cursorLocalDirX, 0, 4, dt);
+          hr.cursorLocalDirY = damp(hr.cursorLocalDirY, 0, 4, dt);
+        }
+
+        const bond = hr.config.bond || 0;
         if (
           pointer.active &&
           hr.grazeAmount < 0.4 &&
           hr.eatStage !== 'bite' &&
+          !hr.hasButterflyOnNose &&
           !isActiveGreet &&
+          !isActiveKiss &&
           !isActiveNuzzle &&
           !isActivePlay
         ) {
-          const headX = hr.x + hr.facing * 58 * hr.scale;
-          const headY = hr.y - 125 * hr.scale;
-          const distCursor = Math.hypot(pointer.x - headX, pointer.y - headY);
-          const interestRadius = this.treats.modeActive ? 420 : 230;
+          const distCursor = Math.hypot(pointer.x - headWorldX, pointer.y - headWorldY);
+          const interestRadius = this.treats.modeActive ? 420 : (bond >= 45 ? 320 : 230);
           if (distCursor < interestRadius) {
             const closeness = 1 - distCursor / interestRadius;
             desiredFaceTurn = Math.max(desiredFaceTurn, lerp(0.45, 0.94, closeness));
-            desiredLookPitch = clamp(((pointer.y - headY) / 220) * closeness, -0.26, 0.32);
+            desiredLookPitch = clamp(((pointer.y - headWorldY) / 220) * closeness, -0.26, 0.32);
+            // Warmly bonded calm horses gently step toward your cursor in the meadow!
+            if (
+              bond >= 55 &&
+              !this.treats.modeActive &&
+              hr.gaitValue < 0.12 &&
+              !hr.moveTarget &&
+              !hr.social &&
+              hr.userLockTimer <= 0 &&
+              distCursor > 95 &&
+              distCursor < 260 &&
+              pointer.y > bounds.top - 60
+            ) {
+              hr.facing = pointer.x >= hr.x ? 1 : -1;
+            }
           }
         }
 
@@ -1080,7 +1248,28 @@
           const wx = hr.x + strike.x * hr.scale * hr.facing;
           const wy = hr.y + strike.y * hr.scale;
           this.particles.spawnHoofPuff(wx, wy, hr.facing, strike.intensity, !!theme.snowCap);
+          if (hr.goldenAuraTimer > 0) {
+            this.particles.spawnSparkles(wx, wy - 6, 3, '#ffe47a');
+          }
           hr.hoofDustCooldown = hr.gaitValue > 0.78 ? 0.09 : 0.16;
+        }
+
+        // Shimmering sparkles for Golden Carrot aura, Unicorn, or Rainbow horses!
+        const sec = P.HorseRenderer.getNameSecret(hr.config.name);
+        if ((hr.goldenAuraTimer > 0 || sec === 'unicorn' || sec === 'rainbow') && hr.magicSparkleCooldown <= 0) {
+          const spColor =
+            hr.goldenAuraTimer > 0
+              ? '#ffe378'
+              : sec === 'rainbow'
+                ? ['#ff9aa2', '#fff3b0', '#b5ead7', '#a0c4ff', '#d0bfff'][Math.floor(Math.random() * 5)]
+                : '#fff6d6';
+          this.particles.spawnSparkles(
+            hr.x + (Math.random() - 0.5) * 75 * hr.scale,
+            hr.y - (35 + Math.random() * 90) * hr.scale,
+            1,
+            spColor
+          );
+          hr.magicSparkleCooldown = hr.goldenAuraTimer > 0 ? 0.14 : 0.42;
         }
       }
     }
@@ -1121,9 +1310,16 @@
             hr.eatStageDuration = 1.45;
             hr.eatStageTimer = 1.45;
             hr.tailSwishBoost = 0.25;
+            const isGold = hr.eatingType === 'goldenCarrot';
+            this.addBond(hr, isGold ? 25 : 14);
+            if (isGold) {
+              hr.goldenAuraTimer = 9.5;
+              hr.bondPranceTimer = 1.8;
+              hr.socialPlayPhase = 0;
+            }
             const muz = this.getHorseMuzzleWorld(hr);
-            this.particles.spawnHearts(muz.x, muz.y - 24 * hr.scale, 4);
-            this.particles.spawnSparkles(muz.x, muz.y - 10 * hr.scale, 5, '#ffe99e');
+            this.particles.spawnHearts(muz.x, muz.y - 24 * hr.scale, isGold ? 7 : 4);
+            this.particles.spawnSparkles(muz.x, muz.y - 10 * hr.scale, isGold ? 12 : 5, isGold ? '#ffe066' : '#ffe99e');
           }
           return true;
         }
@@ -1149,15 +1345,17 @@
         const distBody = Math.hypot(pointer.x - hr.x, pointer.y - (hr.y - 80 * hr.scale));
 
         if (distMuzzle < 48 * hr.scale) {
+          const handType = this.treats.getActiveHandType();
           const localX = clamp(((pointer.x - hr.x) / hr.scale) * hr.facing, 74, 102);
           const localY = clamp((pointer.y - hr.y) / hr.scale, -138, -28);
-          this.startEatingTreat(hr, this.treats.selectedType, {
+          this.startEatingTreat(hr, handType, {
             isHand: true,
             localX,
             localY,
           });
+          this.treats.onHandTreatConsumed();
           this.treats.handCooldown = 1.7;
-          this.particles.spawnSparkles(pointer.x, pointer.y, 7, '#ffeb9e');
+          this.particles.spawnSparkles(pointer.x, pointer.y, handType === 'goldenCarrot' ? 11 : 7, '#ffeb9e');
           return true;
         }
 

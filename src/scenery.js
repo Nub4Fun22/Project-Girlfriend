@@ -11,6 +11,9 @@
       this.trees = [];
       this.flowers = [];
       this.fgGrass = [];
+      this.appleTreeShake = 0;
+      this.appleTreeCooldown = 0;
+      this.treeApples = [];
       this._generateLayout();
     }
 
@@ -108,6 +111,58 @@
           shade: rand(),
         });
       }
+
+      // Glossy hanging apples inside our interactive corner orchard tree canopy
+      this.treeApples = [
+        { ox: -0.44, oy: -1.18, regrow: 0 },
+        { ox: -0.14, oy: -1.42, regrow: 0 },
+        { ox: 0.24, oy: -1.28, regrow: 0 },
+        { ox: 0.48, oy: -1.04, regrow: 0 },
+        { ox: -0.26, oy: -0.94, regrow: 0 },
+        { ox: 0.08, oy: -1.02, regrow: 0 },
+      ];
+    }
+
+    getAppleTreeInfo() {
+      const w = this.width;
+      const h = this.height;
+      const scale = Math.min(w, h) / 900;
+      const s = 68 * scale;
+      const x = w * 0.13;
+      const y = this.getHorizonY() + h * 0.025;
+      return { x, y, s, canopyX: x, canopyY: y - s * 1.15, canopyR: s * 0.86 };
+    }
+
+    hitTestAppleTree(px, py, sceneryState) {
+      if (!sceneryState.showFenceAndTrees) return false;
+      const t = this.getAppleTreeInfo();
+      return Math.hypot(px - t.canopyX, py - t.canopyY) <= t.canopyR;
+    }
+
+    shakeAppleTree() {
+      this.appleTreeShake = 1.0;
+      const t = this.getAppleTreeInfo();
+      // Pick a visible hanging apple to shake loose
+      const ready = this.treeApples.filter((a) => a.regrow <= 0);
+      const chosen = ready.length > 0 ? ready[Math.floor(Math.random() * ready.length)] : this.treeApples[0];
+      if (chosen) chosen.regrow = 12; // regrows gently in 12s
+      return {
+        startX: t.x + (chosen ? chosen.ox * t.s : 0),
+        startY: t.y + (chosen ? chosen.oy * t.s : -t.s),
+        landX: t.x + (Math.random() - 0.35) * t.s * 1.25,
+        landY: this.height * (0.64 + Math.random() * 0.07),
+      };
+    }
+
+    update(dt) {
+      if (this.appleTreeShake > 0) {
+        this.appleTreeShake = Math.max(0, this.appleTreeShake - dt * 2.2);
+      }
+      for (let i = 0; i < this.treeApples.length; i++) {
+        if (this.treeApples[i].regrow > 0) {
+          this.treeApples[i].regrow = Math.max(0, this.treeApples[i].regrow - dt);
+        }
+      }
     }
 
     getHorizonY() {
@@ -169,35 +224,37 @@
         ctx.restore();
       }
 
-      // 3. Sun or Crescent Moon + soft atmospheric halo
+      // 3. Sun or Crescent Moon + soft atmospheric halo (hidden in Cozy Rain)
       const cx = theme.celestialPos.x * w;
       const cy = theme.celestialPos.y * h;
       const baseR = Math.min(w, h) * 0.036;
 
-      ctx.save();
-      const halo = ctx.createRadialGradient(cx, cy, baseR * 0.4, cx, cy, baseR * 5.2);
-      halo.addColorStop(0, theme.sunGlow);
-      halo.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(cx, cy, baseR * 5.2, 0, Math.PI * 2);
-      ctx.fill();
+      if (theme.celestial !== 'none') {
+        ctx.save();
+        const halo = ctx.createRadialGradient(cx, cy, baseR * 0.4, cx, cy, baseR * 5.2);
+        halo.addColorStop(0, theme.sunGlow);
+        halo.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR * 5.2, 0, Math.PI * 2);
+        ctx.fill();
 
-      if (theme.celestial === 'moon') {
-        const mr = baseR * 0.88;
-        ctx.fillStyle = theme.sunColor;
-        ctx.beginPath();
-        ctx.arc(cx, cy, mr, 0.35 * Math.PI, 1.85 * Math.PI, false);
-        ctx.quadraticCurveTo(cx - mr * 0.15, cy - mr * 0.05, cx + Math.cos(0.35 * Math.PI) * mr, cy + Math.sin(0.35 * Math.PI) * mr);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.fillStyle = theme.sunColor;
-        ctx.beginPath();
-        ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
-        ctx.fill();
+        if (theme.celestial === 'moon') {
+          const mr = baseR * 0.88;
+          ctx.fillStyle = theme.sunColor;
+          ctx.beginPath();
+          ctx.arc(cx, cy, mr, 0.35 * Math.PI, 1.85 * Math.PI, false);
+          ctx.quadraticCurveTo(cx - mr * 0.15, cy - mr * 0.05, cx + Math.cos(0.35 * Math.PI) * mr, cy + Math.sin(0.35 * Math.PI) * mr);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillStyle = theme.sunColor;
+          ctx.beginPath();
+          ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.restore();
 
       // 4. Drifting painterly clouds
       this._drawClouds(ctx, theme, time);
@@ -273,9 +330,10 @@
       drawSoftPatch(w * 0.74, h * 0.81, w * 0.32, h * 0.11);
       ctx.restore();
 
-      // 9. Cozy rustic wooden pasture fence
+      // 9. Cozy rustic wooden pasture fence + Interactive Orchard Apple Tree!
       if (sceneryState.showFenceAndTrees) {
         this._drawFence(ctx, theme, horizonY);
+        this._drawInteractiveAppleTree(ctx, theme, time);
       }
 
       // 10. Subtle meadow wildflowers (or subtle snow glints in Winter)
@@ -473,6 +531,91 @@
           ctx.ellipse(x, baseY - postH, postW * 0.65, 2.8, 0, 0, Math.PI * 2);
           ctx.fill();
         }
+      }
+
+      ctx.restore();
+    }
+
+    _drawInteractiveAppleTree(ctx, theme, time) {
+      const t = this.getAppleTreeInfo();
+      const s = t.s;
+      const shake = this.appleTreeShake > 0
+        ? Math.sin(this.appleTreeShake * Math.PI * 7) * 5.5 * this.appleTreeShake
+        : 0;
+      const sway = Math.sin(time * 1.2 + 0.8) * 1.8 + shake;
+
+      ctx.save();
+
+      // Ground shadow under apple tree
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(t.x + 6, t.y + 4, s * 0.88, s * 0.18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sturdy warm apple-tree trunk & main forks
+      ctx.fillStyle = theme.fenceShadow;
+      ctx.beginPath();
+      ctx.moveTo(t.x - s * 0.14, t.y + 4);
+      ctx.quadraticCurveTo(t.x - s * 0.09, t.y - s * 0.45, t.x - s * 0.22 + sway * 0.25, t.y - s * 0.86);
+      ctx.lineTo(t.x - s * 0.12 + sway * 0.25, t.y - s * 0.88);
+      ctx.lineTo(t.x + sway * 0.2, t.y - s * 0.62);
+      ctx.lineTo(t.x + s * 0.16 + sway * 0.25, t.y - s * 0.88);
+      ctx.lineTo(t.x + s * 0.24 + sway * 0.25, t.y - s * 0.84);
+      ctx.quadraticCurveTo(t.x + s * 0.09, t.y - s * 0.44, t.x + s * 0.15, t.y + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sunlit trunk edge
+      ctx.fillStyle = theme.fenceWood;
+      ctx.beginPath();
+      ctx.moveTo(t.x - s * 0.08, t.y + 2);
+      ctx.quadraticCurveTo(t.x - s * 0.05, t.y - s * 0.4, t.x - s * 0.02 + sway * 0.15, t.y - s * 0.72);
+      ctx.lineTo(t.x + s * 0.05 + sway * 0.15, t.y - s * 0.72);
+      ctx.quadraticCurveTo(t.x + s * 0.03, t.y - s * 0.4, t.x + s * 0.06, t.y + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Lush rounded canopy lobes
+      const lobes = [
+        { ox: -0.44, oy: -1.04, r: 0.44 },
+        { ox: 0.44, oy: -1.02, r: 0.42 },
+        { ox: -0.22, oy: -1.36, r: 0.46 },
+        { ox: 0.22, oy: -1.34, r: 0.45 },
+        { ox: 0.0, oy: -1.16, r: 0.52 },
+      ];
+      for (let i = 0; i < lobes.length; i++) {
+        const lb = lobes[i];
+        const lx = t.x + lb.ox * s + sway;
+        const ly = t.y + lb.oy * s;
+        const lr = lb.r * s;
+        ctx.fillStyle = theme.treeFoliage;
+        ctx.beginPath();
+        ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = theme.treeHighlight;
+        ctx.globalAlpha = theme.snowCap ? 0.58 : 0.42;
+        ctx.beginPath();
+        ctx.arc(lx - lr * 0.16, ly - lr * 0.22, lr * 0.64, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // Glossy red apples hanging in canopy (click tree to shake one down!)
+      for (let i = 0; i < this.treeApples.length; i++) {
+        const ap = this.treeApples[i];
+        if (ap.regrow > 0) continue;
+        const ax = t.x + ap.ox * s + sway * 1.1;
+        const ay = t.y + ap.oy * s;
+        const ar = Math.max(4.0, s * 0.075);
+        ctx.fillStyle = '#d93636';
+        ctx.beginPath();
+        ctx.arc(ax, ay, ar, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 236, 232, 0.72)';
+        ctx.beginPath();
+        ctx.arc(ax - ar * 0.3, ay - ar * 0.3, ar * 0.32, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       ctx.restore();

@@ -1,10 +1,31 @@
 (function () {
   const P = (window.Pasture = window.Pasture || {});
-  const { clamp, lerp, seededRandom, hexAlpha, shiftHex } = P.Utils;
+  const { clamp, lerp, seededRandom, hexAlpha, shiftHex, mixHex } = P.Utils;
 
   /**
-   * Draws a completely solid, seamless tapered capsule between two joints (no winding cutouts!).
+   * Detects secret Easter egg name forms (case-insensitive!).
    */
+  function getNameSecret(name) {
+    const key = String(name || '').trim().toLowerCase();
+    if (key === 'seby' || key === 'dudu') return 'hedgehog';
+    if (key === 'ana' || key === 'bubu') return 'pig';
+    if (key === 'unicorn') return 'unicorn';
+    if (key === 'pegasus') return 'pegasus';
+    if (key === 'rainbow') return 'rainbow';
+    return null;
+  }
+
+  function makeRainbowGradient(ctx, x1, y1, x2, y2, time) {
+    const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+    const shift = ((time * 0.14) % 1 + 1) % 1;
+    const stops = ['#ff9aa2', '#ffdac1', '#fff3b0', '#b5ead7', '#a0c4ff', '#d0bfff', '#ff9aa2'];
+    for (let i = 0; i < stops.length; i++) {
+      const pos = clamp((i / (stops.length - 1) + shift * 0.18) % 1, 0, 1);
+      grad.addColorStop(pos, stops[i]);
+    }
+    return grad;
+  }
+
   function drawTaperedSegment(ctx, x1, y1, r1, x2, y2, r2, fillStyle) {
     const dx = x2 - x1;
     const dy = y2 - y1;
@@ -14,7 +35,6 @@
     const ny = dx / len;
 
     ctx.fillStyle = fillStyle;
-    // Solid quad body
     ctx.beginPath();
     ctx.moveTo(x1 + nx * r1, y1 + ny * r1);
     ctx.lineTo(x2 + nx * r2, y2 + ny * r2);
@@ -23,16 +43,12 @@
     ctx.closePath();
     ctx.fill();
 
-    // Clean round joint caps (zero self-intersection holes!)
     ctx.beginPath();
     ctx.arc(x1, y1, r1, 0, Math.PI * 2);
     ctx.arc(x2, y2, r2, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  /**
-   * Builds the shared vertical body lighting gradient so upper legs and torso blend seamlessly.
-   */
   function makeTorsoGradient(ctx, pose, palette, isFar) {
     const g = ctx.createLinearGradient(0, pose.withers.y - 8, 0, pose.girth.y + 30);
     if (isFar) {
@@ -43,15 +59,11 @@
       g.addColorStop(0, palette.highlight);
       g.addColorStop(0.38, palette.coat);
       g.addColorStop(0.84, palette.shadow);
-      g.addColorStop(1, P.Utils.mixHex(palette.shadow, palette.deepShadow, 0.32));
+      g.addColorStop(1, mixHex(palette.shadow, palette.deepShadow, 0.32));
     }
     return g;
   }
 
-  /**
-   * Draws a realistically sculpted equine leg (front or hind),
-   * with anatomically tapered musculature, knee/hock definition, leg markings, and sloped hoof.
-   */
   function drawHorseLeg(ctx, leg, pose, palette, config, isFar) {
     const coatBase = isFar ? palette.farLeg : palette.coat;
     const coatHi = isFar ? shiftHex(palette.farLeg, 7, -2, 0) : palette.highlight;
@@ -62,7 +74,6 @@
     ctx.save();
 
     if (leg.isHind) {
-      // 1. Upper Thigh & Muscular Gaskin (Hip -> Stifle -> Hock)
       const { hip, stifle, joint: hock, fetlock, hoof } = leg;
       ctx.fillStyle = upperGrad;
       ctx.beginPath();
@@ -74,7 +85,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Subtle muscular contour shadow along gaskin edge
       ctx.strokeStyle = hexAlpha(coatSh, 0.35);
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -82,9 +92,7 @@
       ctx.quadraticCurveTo(hip.x - 15, (hip.y + hock.y) * 0.6, hock.x - 4, hock.y);
       ctx.stroke();
 
-      // 2. Hind Cannon (Hock -> Fetlock)
       drawTaperedSegment(ctx, hock.x, hock.y, 4.4, fetlock.x, fetlock.y, 3.1, coatBase);
-      // Slight bone highlight on front of cannon
       ctx.strokeStyle = hexAlpha(coatHi, 0.32);
       ctx.lineWidth = 1.3;
       ctx.beginPath();
@@ -92,13 +100,9 @@
       ctx.lineTo(fetlock.x + 1.4, fetlock.y - 1);
       ctx.stroke();
 
-      // 3. Pastern (Fetlock -> Hoof)
       drawTaperedSegment(ctx, fetlock.x, fetlock.y, 3.3, hoof.x - 1.4, hoof.y - 3.6, 3.1, coatBase);
-
-      // 4. Leg markings (Coronets / Socks / Stockings)
       drawLegMarking(ctx, hock, fetlock, hoof, config.legMarking, markColor);
     } else {
-      // 1. Forearm (Shoulder/Elbow -> Knee)
       const { shoulder, elbow, joint: knee, fetlock, hoof } = leg;
       ctx.fillStyle = upperGrad;
       ctx.beginPath();
@@ -109,7 +113,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 2. Front Cannon (Knee -> Fetlock)
       drawTaperedSegment(ctx, knee.x, knee.y, 4.1, fetlock.x, fetlock.y, 2.9, coatBase);
       ctx.strokeStyle = hexAlpha(coatHi, 0.3);
       ctx.lineWidth = 1.25;
@@ -118,16 +121,11 @@
       ctx.lineTo(fetlock.x + 1.2, fetlock.y - 1);
       ctx.stroke();
 
-      // 3. Pastern (Fetlock -> Hoof)
       drawTaperedSegment(ctx, fetlock.x, fetlock.y, 3.1, hoof.x - 1.4, hoof.y - 3.6, 3.0, coatBase);
-
-      // 4. Leg markings
       drawLegMarking(ctx, knee, fetlock, hoof, config.legMarking, markColor);
     }
 
-    // 5. Sculpted Equine Hoof (sloped toe in front, crisp heel in back)
     drawHoof(ctx, leg.fetlock, leg.hoof, leg.pasternFlex, palette, isFar);
-
     ctx.restore();
   }
 
@@ -175,7 +173,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Subtle sheen on front hoof wall
     ctx.strokeStyle = hexAlpha(hoofHi, 0.55);
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -186,44 +183,35 @@
     ctx.restore();
   }
 
-  /**
-   * Builds the sculpted organic torso path (used for base fill, coat patterns clip, and shading).
-   */
   function traceTorsoPath(ctx, pose) {
     const { withers, chest, backMid, croup, dock, flank, girth } = pose;
     ctx.beginPath();
     ctx.moveTo(withers.x, withers.y);
-    // Withers -> gentle athletic back -> rounded croup
     ctx.bezierCurveTo(
       lerp(withers.x, backMid.x, 0.58), withers.y + 6.5,
       lerp(backMid.x, croup.x, 0.48), backMid.y - 1.5,
       croup.x, croup.y
     );
-    // Croup -> fuller muscular hindquarters -> dock
     ctx.bezierCurveTo(
       croup.x - 16, croup.y + 0.5,
       dock.x - 2, dock.y - 11,
       dock.x, dock.y
     );
-    // Hindquarter curve down toward hip/flank
     ctx.bezierCurveTo(
       dock.x - 3, dock.y + 18,
       flank.x - 19, flank.y + 2,
       flank.x, flank.y
     );
-    // Underside belly from flank to deep chest/girth
     ctx.bezierCurveTo(
       lerp(flank.x, girth.x, 0.45), flank.y + 5.5,
       lerp(flank.x, girth.x, 0.8), girth.y + 2.5,
       girth.x, girth.y
     );
-    // Deep muscular pectoral chest curve up to chest front
     ctx.bezierCurveTo(
       girth.x + 17, girth.y - 1,
       chest.x + 6, chest.y + 14,
       chest.x, chest.y
     );
-    // Chest front smoothly up into withers
     ctx.bezierCurveTo(
       chest.x - 1, chest.y - 15,
       withers.x + 13, withers.y + 4,
@@ -232,10 +220,6 @@
     ctx.closePath();
   }
 
-  /**
-   * Draws realistic coat patterns (Dapples, Pinto patches, Appaloosa blanket)
-   * clipped cleanly inside the torso path.
-   */
   function drawCoatPattern(ctx, pose, palette, config) {
     if (!config.pattern || config.pattern === 'solid') return;
 
@@ -318,9 +302,118 @@
   }
 
   /**
-   * Draws a lush, silky tapered silhouette tail (continuous organic shape + silky sheen strands!).
+   * Cozy Winter Knit Blanket draped warmly over the horse's back & barrel!
    */
-  function drawTail(ctx, pose, palette, time, seed) {
+  function drawCozyBlanket(ctx, pose, config) {
+    ctx.save();
+    traceTorsoPath(ctx, pose);
+    ctx.clip();
+
+    const cx = (pose.withers.x + pose.croup.x) * 0.5;
+    const cy = (pose.backMid.y + pose.girth.y) * 0.5;
+    ctx.translate(cx, cy);
+    ctx.rotate(pose.bodyPitch);
+
+    // Rich cozy burgundy-rose plaid blanket
+    ctx.fillStyle = '#a84757';
+    ctx.beginPath();
+    ctx.moveTo(-42, -30);
+    ctx.quadraticCurveTo(-5, -24, 28, -32);
+    ctx.lineTo(34, 12);
+    ctx.quadraticCurveTo(-5, 19, -46, 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft cream & gold plaid stripes
+    ctx.strokeStyle = 'rgba(255, 240, 218, 0.48)';
+    ctx.lineWidth = 2.2;
+    for (let x = -34; x <= 26; x += 14) {
+      ctx.beginPath();
+      ctx.moveTo(x, -30);
+      ctx.lineTo(x + 2, 16);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(240, 198, 128, 0.5)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-46, -6);
+    ctx.quadraticCurveTo(-4, -1, 34, -7);
+    ctx.moveTo(-46, 4);
+    ctx.quadraticCurveTo(-4, 9, 34, 3);
+    ctx.stroke();
+
+    // Cozy cream fleece trim along bottom edge
+    ctx.strokeStyle = '#f8efe2';
+    ctx.lineWidth = 4.0;
+    ctx.beginPath();
+    ctx.moveTo(-46, 10);
+    ctx.quadraticCurveTo(-5, 19, 34, 12);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Subtle chest strap buckle
+    ctx.save();
+    ctx.strokeStyle = '#f2e3cf';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(pose.withers.x + 8, pose.withers.y + 14);
+    ctx.quadraticCurveTo(pose.chest.x + 2, pose.chest.y + 2, pose.chest.x - 4, pose.chest.y + 7);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * Graceful fluttering Pegasus wings (far wing behind torso, near wing over withers!).
+   */
+  function drawPegasusWing(ctx, pose, palette, time, isFar) {
+    const g = pose.gaitValue;
+    const flapSpeed = 2.2 + g * 7.5 + (pose.socialPlayAmount || 0) * 5.0;
+    const flapAmp = 0.14 + g * 0.48;
+    const flap = Math.sin(time * flapSpeed + (isFar ? 0.25 : 0)) * flapAmp;
+    const lift = g * 0.35 + (isFar ? 0.14 : 0);
+
+    const anchorX = pose.withers.x - 8 + (isFar ? 5 : 0);
+    const anchorY = pose.withers.y + 11 + (isFar ? -5 : 0);
+
+    ctx.save();
+    ctx.translate(anchorX, anchorY);
+    ctx.rotate(-0.34 - lift + flap);
+
+    const wingFill = isFar ? '#dfe6f2' : '#fcfdff';
+    const wingEdge = isFar ? '#b5c2d9' : '#d5e0f0';
+
+    // Layered primary feather silhouette
+    ctx.fillStyle = wingFill;
+    ctx.strokeStyle = hexAlpha(wingEdge, 0.85);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-18, -32, -52, -40, -76, -16);
+    // Scalloped primary feather tips
+    ctx.quadraticCurveTo(-68, -6, -64, -7);
+    ctx.quadraticCurveTo(-59, 4, -52, 0);
+    ctx.quadraticCurveTo(-45, 10, -37, 5);
+    ctx.quadraticCurveTo(-28, 12, -20, 7);
+    ctx.quadraticCurveTo(-10, 12, 0, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Soft inner covert feather highlights
+    ctx.strokeStyle = hexAlpha(isFar ? '#c4d0e4' : '#e6eef9', 0.9);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-6, -4);
+    ctx.quadraticCurveTo(-32, -20, -58, -11);
+    ctx.moveTo(-8, 1);
+    ctx.quadraticCurveTo(-28, -10, -48, -3);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawTail(ctx, pose, palette, time, seed, isRainbow, hasRibbons) {
     const dock = pose.dock;
     const g = pose.gaitValue;
     const lift = pose.tailLift;
@@ -333,7 +426,6 @@
     const sx = dock.x + 2;
     const sy = dock.y + 1;
 
-    // Spine centerline of the tail from dock -> arch -> mid -> pointed silky tip
     const archX = sx - 13 - g * 15;
     const archY = sy - 5 - lift * 13 + wave1 * 0.25;
 
@@ -343,33 +435,27 @@
     const tipX = sx - 14 - g * 54 + wave2 * 0.65 + swish * 26;
     const tipY = sy + len * (1 - lift * 0.56) + wave2 * 0.3;
 
-    // Main flowing silky tail silhouette (tapers to a graceful equine tip)
     ctx.save();
-    const tailGrad = ctx.createLinearGradient(sx, sy, tipX, tipY);
-    tailGrad.addColorStop(0, palette.tailShadow);
-    tailGrad.addColorStop(0.45, palette.tail);
-    tailGrad.addColorStop(1, palette.tailShadow);
+    let tailFill;
+    if (isRainbow) {
+      tailFill = makeRainbowGradient(ctx, sx, sy, tipX, tipY, time);
+    } else {
+      const tailGrad = ctx.createLinearGradient(sx, sy, tipX, tipY);
+      tailGrad.addColorStop(0, palette.tailShadow);
+      tailGrad.addColorStop(0.45, palette.tail);
+      tailGrad.addColorStop(1, palette.tailShadow);
+      tailFill = tailGrad;
+    }
 
-    ctx.fillStyle = tailGrad;
+    ctx.fillStyle = tailFill;
     ctx.beginPath();
     ctx.moveTo(sx, sy - 3.2);
-    // Upper/outer edge of tail
-    ctx.bezierCurveTo(
-      archX - 4, archY - 6,
-      midX - 8, midY - 6,
-      tipX, tipY
-    );
-    // Lower/inner edge returning cleanly to dock
-    ctx.bezierCurveTo(
-      midX + 6, midY + 4,
-      archX + 4, archY + 5,
-      sx, sy + 4.0
-    );
+    ctx.bezierCurveTo(archX - 4, archY - 6, midX - 8, midY - 6, tipX, tipY);
+    ctx.bezierCurveTo(midX + 6, midY + 4, archX + 4, archY + 5, sx, sy + 4.0);
     ctx.closePath();
     ctx.fill();
 
-    // Secondary soft wispy tip plume
-    ctx.fillStyle = hexAlpha(palette.tail, 0.85);
+    ctx.fillStyle = isRainbow ? tailFill : hexAlpha(palette.tail, 0.85);
     ctx.beginPath();
     ctx.moveTo(midX - 3, midY);
     ctx.quadraticCurveTo(lerp(midX, tipX, 0.6) - 4, lerp(midY, tipY, 0.6) + 3, tipX - 5 - g * 6, tipY + 6 * (1 - g * 0.5));
@@ -377,8 +463,7 @@
     ctx.closePath();
     ctx.fill();
 
-    // Silky interior highlight flow lines
-    ctx.strokeStyle = hexAlpha(palette.tailHighlight, 0.55);
+    ctx.strokeStyle = isRainbow ? 'rgba(255,255,255,0.52)' : hexAlpha(palette.tailHighlight, 0.55);
     ctx.lineWidth = 2.0;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -386,13 +471,39 @@
     ctx.bezierCurveTo(archX - 1, archY - 2, midX - 2, midY - 2, lerp(midX, tipX, 0.78), lerp(midY, tipY, 0.78));
     ctx.stroke();
 
-    ctx.strokeStyle = hexAlpha(palette.tailShadow, 0.45);
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(sx - 1, sy + 2);
-    ctx.bezierCurveTo(archX + 2, archY + 2, midX + 2, midY + 1, lerp(midX, tipX, 0.72), lerp(midY, tipY, 0.72));
-    ctx.stroke();
+    // Cute satin ribbon bow at tail dock!
+    if (hasRibbons) {
+      drawSatinBow(ctx, sx - 4, sy + 1, 0.9, '#f287a4', time);
+    }
 
+    ctx.restore();
+  }
+
+  function drawSatinBow(ctx, x, y, scale, color, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    const flutter = Math.sin(time * 4.2) * 2.5;
+    // Ribbon tails
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 1);
+    ctx.quadraticCurveTo(-5, 7, -8 + flutter * 0.4, 13);
+    ctx.moveTo(0, 1);
+    ctx.quadraticCurveTo(4, 7, 5 + flutter * 0.5, 13);
+    ctx.stroke();
+    // Bow loops
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(-4.5, -1, 4.5, 2.8, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(4.5, -1, 4.5, 2.8, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = shiftHex(color, 18, 0, 0);
+    ctx.beginPath();
+    ctx.arc(0, -0.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -411,23 +522,16 @@
     return { x: dx / len, y: dy / len };
   }
 
-  /**
-   * Draws a continuous, silky, gravity-aware equine mane flowing organically along the neck crest.
-   * Drapes softly downward when grazing and streams backward gracefully when trotting or galloping!
-   */
-  function drawSilkyMane(ctx, withers, ctrl, poll, palette, time, seed, g, isBack) {
+  function drawSilkyMane(ctx, withers, ctrl, poll, palette, time, seed, g, isBack, isRainbow) {
     const samples = 14;
     const rootPts = [];
     const tipPts = [];
-
-    // Detect downward grazing neck posture so mane drapes gracefully without forming a rigid strip
     const neckDownFactor = clamp((poll.y - withers.y) / 65, 0, 1);
 
     for (let i = 0; i <= samples; i++) {
       const t = 0.04 + (i / samples) * 0.9;
       const p = evalQuadBezier(withers, ctrl, poll, t);
       const tang = evalQuadTangent(withers, ctrl, poll, t);
-      // Outward crest normal (points away from the neck's upper spine)
       let nx = tang.y;
       let ny = -tang.x;
       if (ny > 0.25) {
@@ -435,10 +539,8 @@
         ny = -ny;
       }
 
-      // Lush tapered mane fullness along neck (fuller in middle, tapering cleanly at poll & withers)
       const fullness = Math.sin(((i / samples) * 0.88 + 0.08) * Math.PI);
       const len = (8.5 + fullness * 12.5) * (isBack ? 0.62 : 1.0);
-
       const wave = Math.sin(time * (2.8 + g * 5.2) - i * 0.55 + seed) * (1.6 + g * 4.0);
 
       let drapeX, drapeY;
@@ -446,14 +548,10 @@
         drapeX = nx * len * 0.72 - g * 9;
         drapeY = ny * len * 0.68 - 1.5;
       } else {
-        // Alert/moving drape: hugs upper neck side when idle, streams backward when trotting/galloping
         const alertX = lerp(-6.5, -18, g) - tang.x * len * 0.22 + nx * 2.5;
         const alertY = lerp(8.5, -2.5, g) + (1 - g) * fullness * 4.5;
-
-        // Grazing drape: follows neck crest naturally with gentle gravity fall downward-sideways
         const grazeX = nx * (len * 0.35) - 2.5;
         const grazeY = ny * (len * 0.25) + len * 0.78;
-
         drapeX = lerp(alertX, grazeX, neckDownFactor);
         drapeY = lerp(alertY, grazeY, neckDownFactor);
       }
@@ -471,18 +569,19 @@
     }
 
     ctx.save();
-    ctx.fillStyle = isBack ? palette.maneShadow : palette.mane;
+    if (isRainbow) {
+      ctx.fillStyle = makeRainbowGradient(ctx, withers.x, withers.y, poll.x, poll.y, time);
+      if (isBack) ctx.globalAlpha = 0.75;
+    } else {
+      ctx.fillStyle = isBack ? palette.maneShadow : palette.mane;
+    }
     ctx.beginPath();
     ctx.moveTo(rootPts[0].x, rootPts[0].y);
-    for (let i = 1; i <= samples; i++) {
-      ctx.lineTo(rootPts[i].x, rootPts[i].y);
-    }
-    // Smooth organic edge along flowing mane tips back to withers
+    for (let i = 1; i <= samples; i++) ctx.lineTo(rootPts[i].x, rootPts[i].y);
     for (let i = samples; i >= 0; i--) {
       const curr = tipPts[i];
-      if (i === samples) {
-        ctx.lineTo(curr.x, curr.y);
-      } else {
+      if (i === samples) ctx.lineTo(curr.x, curr.y);
+      else {
         const prev = tipPts[i + 1];
         ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) * 0.5, (prev.y + curr.y) * 0.5);
       }
@@ -490,9 +589,8 @@
     ctx.closePath();
     ctx.fill();
 
-    // Silky flowing interior highlight & shadow ribbons (not comb stripes!)
     if (!isBack) {
-      ctx.strokeStyle = hexAlpha(palette.maneHighlight, 0.45);
+      ctx.strokeStyle = isRainbow ? 'rgba(255,255,255,0.52)' : hexAlpha(palette.maneHighlight, 0.45);
       ctx.lineWidth = 1.9;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -503,34 +601,17 @@
         else ctx.lineTo(mx, my);
       }
       ctx.stroke();
-
-      ctx.strokeStyle = hexAlpha(palette.maneShadow, 0.38);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let i = 1; i < samples; i++) {
-        const mx = lerp(rootPts[i].x, tipPts[i].x, 0.78);
-        const my = lerp(rootPts[i].y, tipPts[i].y, 0.78);
-        if (i === 1) ctx.moveTo(mx, my);
-        else ctx.lineTo(mx, my);
-      }
-      ctx.stroke();
     }
     ctx.restore();
   }
 
-  /**
-   * Draws muscular arched neck and flowing silky mane along the crest.
-   */
-  function drawNeckAndMane(ctx, pose, palette, time, seed) {
+  function drawNeckAndMane(ctx, pose, palette, time, seed, isRainbow, hasRibbons) {
     const { withers, chest, poll, neckCrestCtrl, neckThroatCtrl, throatBase } = pose;
     const g = pose.gaitValue;
 
     ctx.save();
-    // 1. Subtle far-side mane crest behind neck
-    drawSilkyMane(ctx, withers, neckCrestCtrl, poll, palette, time, seed + 5, g, true);
+    drawSilkyMane(ctx, withers, neckCrestCtrl, poll, palette, time, seed + 5, g, true, isRainbow);
 
-    // 2. Sculpted muscular equine neck using matching vertical tone gradient
-    // Attach lower neck edge right into the rotated equine throatlatch behind the jaw (zero gap when grazing/eating!)
     const cpH = Math.cos(pose.headPitch);
     const spH = Math.sin(pose.headPitch);
     const throatLatchX = poll.x + 4 * cpH - 10.5 * spH;
@@ -548,7 +629,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Gentle sunlit ridge along upper neck
     ctx.strokeStyle = hexAlpha(palette.highlight, 0.34);
     ctx.lineWidth = 3.0;
     ctx.lineCap = 'round';
@@ -557,19 +637,177 @@
     ctx.quadraticCurveTo(neckCrestCtrl.x + 3, neckCrestCtrl.y + 5, poll.x - 4, poll.y + 3);
     ctx.stroke();
 
-    // 3. Flowing lush near-side silky mane
-    drawSilkyMane(ctx, withers, neckCrestCtrl, poll, palette, time, seed, g, false);
+    drawSilkyMane(ctx, withers, neckCrestCtrl, poll, palette, time, seed, g, false, isRainbow);
+
+    if (hasRibbons) {
+      const midCrest = evalQuadBezier(withers, neckCrestCtrl, poll, 0.62);
+      drawSatinBow(ctx, midCrest.x - 5, midCrest.y + 3, 0.72, '#f287a4', time + 1.2);
+    }
 
     ctx.restore();
   }
 
   /**
-   * Expressive, realistically proportioned 3D-projected Equine Head!
-   * Full noble jowl/cheekbone, sculpted bridge & soft velvety muzzle, refined soulful almond eyes
-   * set anatomically on the sides of the forehead (zero bug-eye effect!), crisp face markings,
-   * independent perked ears, and smooth 3/4 gaze turn toward viewer/cursor/treats.
+   * Iconic "The Long Drive" giant bulging glossy eyeballs that stare right at the cursor!
    */
-  function drawExpressiveHead(ctx, pose, palette, config, time) {
+  function drawLongDriveEyeball(ctx, x, y, radius, lookDirX, lookDirY) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Slight dark eye-socket contact rim behind huge protruding sphere
+    ctx.fillStyle = 'rgba(30, 14, 12, 0.38)';
+    ctx.beginPath();
+    ctx.arc(0, 0.8, radius + 1.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fleshy pinkish-white outer eyeball curvature (just like The Long Drive rearview mirror!)
+    const scleraGrad = ctx.createRadialGradient(
+      -radius * 0.12,
+      -radius * 0.14,
+      radius * 0.25,
+      0,
+      0,
+      radius
+    );
+    scleraGrad.addColorStop(0.0, '#fffaf6');
+    scleraGrad.addColorStop(0.58, '#f5e2de');
+    scleraGrad.addColorStop(0.84, '#d9a9a7');
+    scleraGrad.addColorStop(1.0, '#a67676');
+
+    ctx.fillStyle = scleraGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Huge staring glossy dark pupil/iris tracking the cursor!
+    const maxShift = radius * 0.26;
+    const px = clamp(lookDirX || 0, -1, 1) * maxShift;
+    const py = clamp(lookDirY || 0, -1, 1) * maxShift;
+    const pupilR = radius * 0.56;
+
+    const pupilGrad = ctx.createRadialGradient(
+      px - pupilR * 0.15,
+      py - pupilR * 0.25,
+      pupilR * 0.1,
+      px,
+      py,
+      pupilR
+    );
+    pupilGrad.addColorStop(0.0, '#2a3330'); // subtle eerie sky/horizon reflection
+    pupilGrad.addColorStop(0.45, '#111011');
+    pupilGrad.addColorStop(0.88, '#080708');
+    pupilGrad.addColorStop(1.0, '#2c1f1e');
+
+    ctx.fillStyle = pupilGrad;
+    ctx.beginPath();
+    ctx.arc(px, py, pupilR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle desert-sky horizon reflection inside the huge pupil (true to reference image!)
+    ctx.fillStyle = 'rgba(186, 212, 224, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(px, py - pupilR * 0.22, pupilR * 0.68, pupilR * 0.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp bright pinpoint glossy catchlight
+    ctx.fillStyle = 'rgba(255, 255, 252, 0.95)';
+    ctx.beginPath();
+    ctx.arc(px + pupilR * 0.28, py - pupilR * 0.34, radius * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawFlowerCrown(ctx, cx, cy, scale, angle) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle || 0);
+    ctx.scale(scale, scale);
+
+    // Woven greenery leaves
+    ctx.strokeStyle = '#4e8a48';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-11, 2);
+    ctx.quadraticCurveTo(0, -4, 11, 1);
+    ctx.stroke();
+
+    const blooms = [
+      { x: -8, y: 0.5, c: '#fff8ec', center: '#f5c249', r: 3.1 },
+      { x: -2.5, y: -2.5, c: '#ffb7cc', center: '#fff0a6', r: 3.5 },
+      { x: 3.8, y: -2.0, c: '#d6c2ff', center: '#ffe388', r: 3.2 },
+      { x: 9.0, y: 0.2, c: '#fff8ec', center: '#f5c249', r: 2.9 },
+    ];
+    for (let i = 0; i < blooms.length; i++) {
+      const b = blooms[i];
+      ctx.fillStyle = b.c;
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(b.x + Math.cos(a) * b.r * 0.7, b.y + Math.sin(a) * b.r * 0.7, b.r * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = b.center;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawUnicornHorn(ctx, proj, time) {
+    const baseL = proj(2.0, -6.4, -2.2);
+    const baseR = proj(7.2, -6.2, 2.2);
+    const tip = proj(13.5, -31.5, 0);
+
+    ctx.save();
+    const grad = ctx.createLinearGradient(baseL.x, baseL.y, tip.x, tip.y);
+    grad.addColorStop(0, '#ecd09b');
+    grad.addColorStop(0.5, '#fff6dc');
+    grad.addColorStop(1, '#ffe078');
+
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = 'rgba(182, 138, 68, 0.62)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(baseL.x, baseL.y);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.lineTo(baseR.x, baseR.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Delicate spiral pearl ridges
+    ctx.strokeStyle = 'rgba(205, 166, 98, 0.65)';
+    ctx.lineWidth = 1.1;
+    for (let i = 1; i <= 4; i++) {
+      const t = i / 5.2;
+      const lx = lerp(baseL.x, tip.x, t);
+      const ly = lerp(baseL.y, tip.y, t);
+      const rx = lerp(baseR.x, tip.x, t + 0.08);
+      const ry = lerp(baseR.y, tip.y, t + 0.08);
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(rx, ry);
+      ctx.stroke();
+    }
+
+    // Tiny tip starlight twinkle
+    const tw = 0.5 + 0.5 * Math.sin(time * 6.5);
+    const s = 2.6 + tw * 2.2;
+    ctx.fillStyle = 'rgba(255, 252, 224, 0.92)';
+    ctx.beginPath();
+    ctx.moveTo(tip.x, tip.y - s);
+    ctx.quadraticCurveTo(tip.x, tip.y, tip.x + s, tip.y);
+    ctx.quadraticCurveTo(tip.x, tip.y, tip.x, tip.y + s);
+    ctx.quadraticCurveTo(tip.x, tip.y, tip.x - s, tip.y);
+    ctx.quadraticCurveTo(tip.x, tip.y, tip.x, tip.y - s);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawExpressiveHead(ctx, horse, pose, palette, config, time, secret) {
     const {
       poll,
       headPitch,
@@ -592,24 +830,18 @@
       const x0 = f * cp - d * sp;
       const y0 = f * sp + d * cp;
       const z0 = s;
-
       const rx = x0 * cy - z0 * sy;
       const ry = y0;
       const rz = x0 * sy + z0 * cy;
-
-      return {
-        x: poll.x + rx,
-        y: poll.y + ry,
-        z: rz,
-      };
+      return { x: poll.x + rx, y: poll.y + ry, z: rz };
     }
 
     ctx.save();
 
-    // ---- 1. Far Ear (drawn behind skull, always cleanly visible in 3/4 view) ----
+    // 1. Far Ear
     drawEquineEar(ctx, proj, -1, earFar, palette, true);
 
-    // ---- 2. Sculpted Realistic Equine Skull, Cheek/Jowl & Soft Muzzle ----
+    // 2. Sculpted Head Silhouette
     const pPollTop = proj(-4, -6.0, 0);
     const pForeheadFar = proj(6.5, -7.2, -6.8);
     const pForeheadNear = proj(6.5, -7.2, 6.8);
@@ -623,7 +855,6 @@
     const pMuzzleRound = proj(36.6, 5.6 + chewOpen * 0.3, 0);
     const pChin = proj(31.8, 8.6 + chewOpen * 0.7, 0);
     const pJawMid = proj(19.5, 10.2 + chewOpen * 0.35, 4.6);
-    // Iconic rounded noble equine jowl/cheekbone!
     const pCheekNear = proj(7.0, 13.8, 7.6);
     const pCheekFar = proj(7.0, 11.6, -6.6);
     const pThroat = proj(-3.5, 8.8, 3.6);
@@ -637,9 +868,7 @@
       ctx.moveTo(pPollTop.x, pPollTop.y);
       ctx.quadraticCurveTo(browOuter.x + 1.8, browOuter.y - 1.0, bridgeOuter.x + 0.8, bridgeOuter.y);
       ctx.quadraticCurveTo(noseOuter.x + 1.4, noseOuter.y + 1.0, pUpperLip.x + 1.0, pUpperLip.y);
-      // Soft rounded velvety muzzle & chin (smooth arc, zero beak/pointy corner!)
       ctx.quadraticCurveTo(pMuzzleRound.x + 1.8, pMuzzleRound.y + 1.2, pChin.x, pChin.y);
-      // Clean equine jawline sweeping into the full sculpted jowl
       ctx.quadraticCurveTo(pJawMid.x, pJawMid.y + 1.2, pCheekNear.x, pCheekNear.y);
       ctx.quadraticCurveTo(pThroat.x - 4.5, pThroat.y + 4.5, pPollTop.x - 3.5, pPollTop.y + 5.5);
       ctx.closePath();
@@ -655,7 +884,6 @@
     headGrad.addColorStop(0.55, palette.coat);
     headGrad.addColorStop(1, palette.shadow);
 
-    // Draw subtle far-side cheek BEHIND the main head silhouette so it never creates a beak at the nose!
     if (sy > 0.34) {
       ctx.fillStyle = palette.shadow;
       ctx.beginPath();
@@ -670,12 +898,11 @@
     ctx.fillStyle = headGrad;
     ctx.fill();
 
-    // ---- 3. Clipped Facial Details (Velvety Muzzle, Face Markings, Nasal Plane Shading) ----
+    // 3. Clipped Facial Details
     ctx.save();
     traceHeadSilhouette();
     ctx.clip();
 
-    // Soft planar shading separating the side of face from sunlit nasal bridge
     ctx.fillStyle = hexAlpha(palette.highlight, 0.22);
     ctx.beginPath();
     ctx.moveTo(pForeheadFar.x, pForeheadFar.y);
@@ -685,7 +912,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Velvety equine muzzle gradient
     const pMuzzleCenter = proj(34.5, 1.8, 0);
     const muzzleGrad = ctx.createRadialGradient(
       pMuzzleCenter.x,
@@ -703,12 +929,10 @@
     ctx.ellipse(pMuzzleCenter.x, pMuzzleCenter.y + 1, 11.5, 9.0, headPitch * 0.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Crisp face markings (Star / Stripe / Blaze / Snip) right down the center bridge!
     drawFaceMarking(ctx, proj, config.faceMarking, palette.marking, sy);
+    ctx.restore();
 
-    ctx.restore(); // end head clip
-
-    // Soft sculpted jowl & cheekbone definition
+    // Sculpted jowl line
     ctx.strokeStyle = hexAlpha(palette.deepShadow, 0.25);
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -716,7 +940,16 @@
     ctx.quadraticCurveTo(pCheekNear.x + 1, pCheekNear.y + 1, pJawMid.x, pJawMid.y);
     ctx.stroke();
 
-    // Gentle expressive equine mouth/lip line
+    // Rosy blushing cheek during kissing or intense happy petting!
+    if (horse.isKissing || horse.petAmount > 0.4) {
+      const pBlush = proj(18, 3.2, 6.2);
+      ctx.fillStyle = horse.isKissing ? 'rgba(255, 115, 148, 0.46)' : 'rgba(255, 130, 156, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(pBlush.x, pBlush.y, 4.6, 2.8, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Gentle mouth line
     const pMouthCorner = proj(29.2, 5.0, 4.2);
     const pMouthFront = proj(36.8, 5.2 + chewOpen * 0.45, 0.5);
     ctx.strokeStyle = hexAlpha(palette.nostril, 0.56);
@@ -732,7 +965,7 @@
     );
     ctx.stroke();
 
-    // ---- 4. Soft Expressive Nostrils ----
+    // 4. Nostrils
     const flare = 1 + nostrilFlare * 0.3;
     const pNostrilNear = proj(33.2, -0.1, 4.4);
     const pNostrilFar = proj(33.2, -0.1, -4.4);
@@ -746,47 +979,44 @@
       const farVis = clamp((sy - 0.36) / 0.32, 0, 1);
       ctx.fillStyle = hexAlpha(palette.nostril, 0.8 * farVis);
       ctx.beginPath();
-      ctx.ellipse(
-        pNostrilFar.x,
-        pNostrilFar.y,
-        (1.0 + 0.7 * farVis) * flare,
-        1.1 * flare,
-        headPitch + 0.35,
-        0,
-        Math.PI * 2
-      );
+      ctx.ellipse(pNostrilFar.x, pNostrilFar.y, (1.0 + 0.7 * farVis) * flare, 1.1 * flare, headPitch + 0.35, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // ---- 5. Soulful Realistic Equine Eyes (anatomically set on wide forehead sides!) ----
+    // 5. Eyes (Normal realistic almond eyes OR THE LONG DRIVE GIANT BULGING EYEBALLS!!)
     const pEyeNear = proj(11.8, -0.6, 7.2);
     const pEyeFar = proj(11.8, -0.6, -7.2);
 
-    // Subtle far eye appears naturally on the far edge of the brow only when turning warmly 3/4
-    if (sy > 0.48) {
-      const farEyeVis = clamp((sy - 0.48) / 0.28, 0, 1);
-      drawEquineEye(
-        ctx,
-        pEyeFar.x,
-        pEyeFar.y,
-        0.72 + farEyeVis * 0.16,
-        farEyeVis * 0.92,
-        palette,
-        blink,
-        happySquint,
-        true,
-        headPitch
-      );
+    if (config.longDriveEyes) {
+      const ldx = horse.cursorLocalDirX || 0;
+      const ldy = horse.cursorLocalDirY || 0;
+      // Draw BOTH giant bulging glossy eyeballs protruding prominently like The Long Drive!
+      drawLongDriveEyeball(ctx, pEyeFar.x + 3.5, pEyeFar.y - 1.0, 9.2, ldx, ldy);
+      drawLongDriveEyeball(ctx, pEyeNear.x - 1.5, pEyeNear.y - 0.6, 10.6, ldx, ldy);
+    } else {
+      if (sy > 0.48) {
+        const farEyeVis = clamp((sy - 0.48) / 0.28, 0, 1);
+        drawEquineEye(ctx, pEyeFar.x, pEyeFar.y, 0.72 + farEyeVis * 0.16, farEyeVis * 0.92, palette, blink, happySquint, true, headPitch);
+      }
+      drawEquineEye(ctx, pEyeNear.x, pEyeNear.y, 1.0, 1.0, palette, blink, happySquint, false, headPitch);
     }
 
-    // Near eye: warm, gentle almond equine eye with hooded brow & crisp sunlit catchlight
-    drawEquineEye(ctx, pEyeNear.x, pEyeNear.y, 1.0, 1.0, palette, blink, happySquint, false, headPitch);
+    // 6. Unicorn Horn (if named Unicorn!)
+    if (secret === 'unicorn') {
+      drawUnicornHorn(ctx, proj, time);
+    }
 
-    // ---- 6. Near Ear ----
+    // 7. Near Ear
     drawEquineEar(ctx, proj, +1, earNear, palette, false);
 
-    // ---- 7. Silky Forelock (frames forehead gracefully without obscuring eyes or star/blaze) ----
-    drawForelock(ctx, proj, palette, time, gaitValue, sy);
+    // 8. Forelock (iridescent rainbow if named Rainbow!)
+    drawForelock(ctx, proj, palette, time, gaitValue, sy, secret === 'rainbow');
+
+    // 9. Cozy Flower Crown accessory!
+    if (config.accessories && config.accessories.flowerCrown) {
+      const pCrown = proj(-0.5, -7.5, 0.8);
+      drawFlowerCrown(ctx, pCrown.x, pCrown.y, 0.95, headPitch - 1.15);
+    }
 
     ctx.restore();
   }
@@ -795,7 +1025,6 @@
     if (!faceMarking || faceMarking === 'none') return;
     ctx.save();
     ctx.fillStyle = hexAlpha(markingColor, 0.94);
-
     const wBoost = 0.75 + sy * 0.42;
 
     if (faceMarking === 'star') {
@@ -822,7 +1051,6 @@
       const p5 = proj(34.8, -1.5, 0);
       const p6 = proj(32.5, -2.9, -2.8);
       const p7 = proj(19.0, -5.1, -2.3);
-
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
@@ -837,7 +1065,6 @@
       ctx.ellipse(s.x, s.y, 3.0 * wBoost, 2.3, 0.1, 0, Math.PI * 2);
       ctx.fill();
     }
-
     ctx.restore();
   }
 
@@ -846,19 +1073,16 @@
     ctx.translate(x, y);
     ctx.globalAlpha = alpha;
 
-    // Refined realistic almond equine eye (never bug-eyed!)
     const rx = (isFar ? 2.1 : 2.75) * scale;
     const ry = (isFar ? 1.8 : 2.05) * scale;
     const tilt = clamp((headPitch - 1.0) * 0.25, -0.2, 0.25) * (isFar ? -1 : 1);
     ctx.rotate(tilt);
 
-    // Subtle soft orbital shadow
     ctx.fillStyle = hexAlpha(palette.deepShadow, 0.24);
     ctx.beginPath();
     ctx.ellipse(0, -0.2, rx + 1.2, ry + 0.9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Warm affectionate content smile-eye when eating a treat or being petted
     if (happySquint > 0.55) {
       ctx.strokeStyle = '#1b1411';
       ctx.lineWidth = 1.6 * scale;
@@ -871,7 +1095,6 @@
     }
 
     const openness = clamp(1 - blink - happySquint * 0.52, 0.08, 1);
-
     if (openness < 0.18) {
       ctx.strokeStyle = '#201714';
       ctx.lineWidth = 1.45 * scale;
@@ -884,7 +1107,6 @@
       return;
     }
 
-    // Almond eye contour (dark warm equine eye, no startled white ring)
     ctx.fillStyle = '#19120f';
     ctx.beginPath();
     ctx.moveTo(-rx, 0.1);
@@ -893,25 +1115,21 @@
     ctx.closePath();
     ctx.fill();
 
-    // Rich colored iris
     ctx.fillStyle = palette.eye;
     ctx.beginPath();
     ctx.ellipse(isFar ? -0.15 : 0.2, 0.1, rx * 0.72, ry * 0.74 * openness, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Deep pupil
     ctx.fillStyle = '#0c0807';
     ctx.beginPath();
     ctx.ellipse(isFar ? -0.15 : 0.22, 0.1, rx * 0.44, ry * 0.44 * openness, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Gentle sunlit catchlight sparkle (single crisp glint keeps it realistic & soulful!)
     ctx.fillStyle = 'rgba(255, 253, 245, 0.88)';
     ctx.beginPath();
     ctx.arc(rx * 0.25, -ry * 0.28 * openness, 0.78 * scale, 0, Math.PI * 2);
     ctx.fill();
 
-    // Soft hooded upper eyelid & gentle lash line
     ctx.strokeStyle = hexAlpha(palette.outline, 0.78);
     ctx.lineWidth = 1.25 * scale;
     ctx.lineCap = 'round';
@@ -944,7 +1162,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Warm soft inner ear
     const innerBase = proj(0.3, -6.8, sideSign * 4.7);
     const innerTip = proj(tipF + 1.2, tipD + 4.0, sideSign * 5.8);
     const innerMid = proj(-1.6 + earAngle * 4, -11.6, sideSign * 5.2);
@@ -959,8 +1176,7 @@
     ctx.restore();
   }
 
-  function drawForelock(ctx, proj, palette, time, gaitValue, sy) {
-    // Silky tapered forelock tuft parted gently between the ears
+  function drawForelock(ctx, proj, palette, time, gaitValue, sy, isRainbow) {
     const root = proj(-1.2, -6.8, 0.4);
     const wave = Math.sin(time * (2.8 + gaitValue * 4.8)) * (1.3 + gaitValue * 3.2);
     const tip = proj(8.5 + wave * 0.4, -7.2 + wave * 0.2, 4.2);
@@ -968,7 +1184,9 @@
     const sideR = proj(4.2, -7.6, -1.2);
 
     ctx.save();
-    ctx.fillStyle = palette.mane;
+    ctx.fillStyle = isRainbow
+      ? makeRainbowGradient(ctx, root.x, root.y, tip.x, tip.y, time)
+      : palette.mane;
     ctx.beginPath();
     ctx.moveTo(root.x, root.y);
     ctx.quadraticCurveTo(sideL.x, sideL.y, tip.x, tip.y);
@@ -976,7 +1194,7 @@
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = hexAlpha(palette.maneHighlight, 0.65);
+    ctx.strokeStyle = isRainbow ? 'rgba(255,255,255,0.65)' : hexAlpha(palette.maneHighlight, 0.65);
     ctx.lineWidth = 1.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -986,7 +1204,7 @@
 
     if (sy > 0.45) {
       const tipFar = proj(5.2 - wave * 0.25, -7.6, -3.5);
-      ctx.strokeStyle = palette.maneShadow;
+      ctx.strokeStyle = isRainbow ? '#b5ead7' : palette.maneShadow;
       ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(root.x, root.y);
@@ -996,34 +1214,457 @@
     ctx.restore();
   }
 
+  // ==================== CURSED EASTER EGG MODELS ====================
+
   /**
-   * Main procedural realistic horse renderer.
+   * CURSED HEDGEHOG MODEL (triggered when named "Seby" or "Dudu"!)
+   * Round spiky potato-body bristling with quills, frantically scuttling cursed legs,
+   * pointy twitching snout, and hilariously intense unhinged eyes!
    */
+  function drawCursedHedgehog(ctx, horse, pose, time) {
+    const config = horse.config;
+    const g = pose.gaitValue;
+    const bob = pose.bodyBob * 0.7;
+    const pitch = pose.bodyPitch * 0.75 + pose.graze * 0.22;
+    const cy = -44 + bob;
+    const snoutDrop = pose.graze * 24 + (pose.eatReach || 0) * 18;
+    const chew = pose.chewOpen || 0;
+
+    // 4 hilarious scuttling cursed legs driven by the real gait leg targets!
+    const drawTinyLeg = (leg, isFar) => {
+      const ax = leg.isHind ? -22 : 20;
+      const ay = cy + 16;
+      const fx = clamp(leg.hoof.x * 0.72, -46, 52);
+      const fy = clamp(leg.hoof.y * 0.55, -24, 0);
+      const legCol = isFar ? '#9e7d69' : '#c9a68e';
+      drawTaperedSegment(ctx, ax, ay, 4.4, fx, fy - 3, 2.8, legCol);
+      // Cursed little paw-toes
+      ctx.fillStyle = isFar ? '#8a6b59' : '#b89079';
+      ctx.beginPath();
+      ctx.ellipse(fx + 3, fy - 1.5, 5.2, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    drawTinyLeg(pose.legs.farHind, true);
+    drawTinyLeg(pose.legs.farFront, true);
+
+    ctx.save();
+    ctx.translate(0, cy);
+    ctx.rotate(pitch);
+
+    // 1. Spiky bristling quill crown across the ENTIRE TOP BACK & rump (Canvas -y is UP!)
+    const quillDark = '#4a3527';
+    const quillMid = '#6b4d38';
+    const quillTip = '#e8dcc8';
+    const quillCount = 22;
+    for (let i = 0; i < quillCount; i++) {
+      const t = i / (quillCount - 1);
+      // Sweeps smoothly from left-rump (0.96*PI) up across the top back (1.5*PI) to forehead crest (1.76*PI)!
+      const ang = lerp(Math.PI * 0.96, Math.PI * 1.76, t);
+      const rBase = 34;
+      const spikeLen = 19 + (i % 3) * 5 + Math.sin(time * (4 + g * 8) + i) * (1.2 + g * 2.4);
+      const bx = -6 + Math.cos(ang) * rBase;
+      const by = -2 + Math.sin(ang) * (rBase * 0.8);
+      const tx = bx + Math.cos(ang - 0.14) * spikeLen;
+      const ty = by + Math.sin(ang - 0.14) * spikeLen;
+      const perpX = -Math.sin(ang) * 5.2;
+      const perpY = Math.cos(ang) * 5.2;
+
+      ctx.fillStyle = i % 2 === 0 ? quillDark : quillMid;
+      ctx.beginPath();
+      ctx.moveTo(bx + perpX, by + perpY);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(bx - perpX, by - perpY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = quillTip;
+      ctx.beginPath();
+      ctx.moveTo(lerp(bx + perpX, tx, 0.72), lerp(by + perpY, ty, 0.72));
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(lerp(bx - perpX, tx, 0.72), lerp(by - perpY, ty, 0.72));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 2. Round chubby hedgehog body & spiky mantle
+    const bodyGrad = ctx.createRadialGradient(-8, -14, 6, -4, 0, 44);
+    bodyGrad.addColorStop(0, '#78573f');
+    bodyGrad.addColorStop(0.65, '#4d3627');
+    bodyGrad.addColorStop(1, '#332218');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(-6, 0, 40, 30, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft fuzzy cream belly & cheek cone extending into the cursed pointy snout!
+    const faceGrad = ctx.createLinearGradient(0, -14, 60, 18);
+    faceGrad.addColorStop(0, '#f0dec9');
+    faceGrad.addColorStop(1, '#d6b99c');
+    ctx.fillStyle = faceGrad;
+    ctx.beginPath();
+    ctx.moveTo(8, -22);
+    ctx.quadraticCurveTo(34, -18, 59, -3 + snoutDrop * 0.42);
+    ctx.quadraticCurveTo(64, 4 + snoutDrop * 0.45, 56, 10 + snoutDrop * 0.45 + chew * 0.6);
+    ctx.quadraticCurveTo(28, 28, -12, 26);
+    ctx.quadraticCurveTo(2, 6, 8, -22);
+    ctx.closePath();
+    ctx.fill();
+
+    // Optional Cozy Blanket on the cursed hedgehog!
+    if (config.accessories && config.accessories.blanket) {
+      ctx.fillStyle = '#a84757';
+      ctx.beginPath();
+      ctx.ellipse(-10, -2, 26, 18, -0.1, Math.PI * 1.05, Math.PI * 1.98);
+      ctx.lineTo(14, 14);
+      ctx.quadraticCurveTo(-10, 20, -34, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#f8efe2';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-34, 10);
+      ctx.quadraticCurveTo(-10, 20, 14, 14);
+      ctx.stroke();
+    }
+
+    // 3. Tiny round pink-lined ears
+    const drawHedgieEar = (ex, ey, isFar) => {
+      ctx.fillStyle = isFar ? '#a88773' : '#d6b49c';
+      ctx.beginPath();
+      ctx.arc(ex, ey, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e8a6b0';
+      ctx.beginPath();
+      ctx.arc(ex + 1, ey + 0.5, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawHedgieEar(27, -18, true);
+    drawHedgieEar(14, -17, false);
+
+    // 4. Shiny black twitching button nose at tip of long snout!
+    const noseTwitch = Math.sin(time * 9.5) * 1.4;
+    const noseX = 61;
+    const noseY = 0 + snoutDrop * 0.44 + noseTwitch * 0.4;
+    ctx.fillStyle = '#141010';
+    ctx.beginPath();
+    ctx.ellipse(noseX, noseY, 5.2, 4.2, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.beginPath();
+    ctx.arc(noseX - 1.2, noseY - 1.5, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Silly little cursed grin / chewing mouth
+    ctx.strokeStyle = '#472e24';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(42, 10 + snoutDrop * 0.36);
+    ctx.quadraticCurveTo(49, 13 + snoutDrop * 0.4 + chew * 0.7, 55, 8 + snoutDrop * 0.42);
+    ctx.stroke();
+
+    // Rosy kiss blush
+    if (horse.isKissing || horse.petAmount > 0.35) {
+      ctx.fillStyle = 'rgba(255, 108, 142, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(36, 7 + snoutDrop * 0.25, 6.2, 3.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Hilarious Cursed Intense Eyes (or FULL Long Drive Giant Eyeballs!)
+    const ldx = horse.cursorLocalDirX || 0;
+    const ldy = horse.cursorLocalDirY || 0;
+    const eyeY = -5 + snoutDrop * 0.2;
+    if (config.longDriveEyes) {
+      drawLongDriveEyeball(ctx, 43, eyeY - 2, 9.6, ldx, ldy);
+      drawLongDriveEyeball(ctx, 29, eyeY - 1, 10.8, ldx, ldy);
+    } else if (pose.happySquint > 0.55 || horse.isKissing) {
+      ctx.strokeStyle = '#1b1411';
+      ctx.lineWidth = 2.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(31, eyeY + 1, 4.5, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(43, eyeY + 0.5, 3.8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    } else {
+      // Unhinged cursed wide glossy hedgehog stare!
+      const drawCursedEye = (ex, ey, r) => {
+        ctx.fillStyle = '#fffdf8';
+        ctx.beginPath();
+        ctx.arc(ex, ey, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#38241c';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#0e0a09';
+        ctx.beginPath();
+        ctx.arc(ex + ldx * r * 0.35, ey + ldy * r * 0.35, r * 0.54, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex + 1.2, ey - 1.5, r * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawCursedEye(42.5, eyeY - 0.5, 4.6);
+      drawCursedEye(30.5, eyeY, 5.4);
+    }
+
+    if (config.accessories && config.accessories.flowerCrown) {
+      drawFlowerCrown(ctx, 21, -21, 0.95, 0.15);
+    }
+    if (config.accessories && config.accessories.ribbons) {
+      drawSatinBow(ctx, -38, 2, 0.85, '#f287a4', time);
+    }
+
+    ctx.restore();
+
+    drawTinyLeg(pose.legs.nearHind, false);
+    drawTinyLeg(pose.legs.nearFront, false);
+  }
+
+  /**
+   * CURSED PIG MODEL (triggered when named "Ana" or "Bubu"!)
+   * Ultra-chonky rosy pink round pig, bouncy curly corkscrew tail, giant flat oval pig snout,
+   * floppy bouncing ears, tiny trotter legs kicking wildly, and glorious cursed stare!
+   */
+  function drawCursedPig(ctx, horse, pose, time) {
+    const config = horse.config;
+    const g = pose.gaitValue;
+    const bob = pose.bodyBob * 0.78;
+    const pitch = pose.bodyPitch * 0.75 + pose.graze * 0.2;
+    const cy = -48 + bob;
+    const headDip = pose.graze * 24 + (pose.eatReach || 0) * 16;
+    const chew = pose.chewOpen || 0;
+
+    // Rosy piggy pink blended softly with custom coat tint if desired
+    const pigPink = '#f5a9b8';
+    const pigHi = '#ffd1dc';
+    const pigSh = '#d97c91';
+    const pigFar = '#cf7287';
+
+    // Stubby little piggy legs + split dark trotters
+    const drawPigLeg = (leg, isFar) => {
+      const ax = leg.isHind ? -26 : 24;
+      const ay = cy + 18;
+      const fx = clamp(leg.hoof.x * 0.78, -50, 52);
+      const fy = clamp(leg.hoof.y * 0.65, -26, 0);
+      drawTaperedSegment(ctx, ax, ay, 6.2, fx, fy - 4, 4.2, isFar ? pigFar : pigPink);
+      // Dark split pig trotter
+      ctx.fillStyle = isFar ? '#422c30' : '#573a40';
+      ctx.beginPath();
+      ctx.moveTo(fx - 4.4, fy - 5);
+      ctx.lineTo(fx + 3.4, fy - 5);
+      ctx.lineTo(fx + 5.2, fy + 0.5);
+      ctx.lineTo(fx - 4.2, fy + 0.5);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    drawPigLeg(pose.legs.farHind, true);
+    drawPigLeg(pose.legs.farFront, true);
+
+    ctx.save();
+    ctx.translate(0, cy);
+    ctx.rotate(pitch);
+
+    // 1. Bouncy Curly Corkscrew Pig Tail!
+    const tailWag = Math.sin(time * (4.5 + g * 8) + config.seed) * (3 + g * 4);
+    ctx.save();
+    ctx.strokeStyle = pigSh;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-42, -5);
+    ctx.bezierCurveTo(-56, -12 + tailWag, -60, 4 + tailWag, -49, 2 + tailWag * 0.6);
+    ctx.bezierCurveTo(-44, 0, -49, -11 + tailWag, -61, -6 + tailWag);
+    ctx.stroke();
+    if (config.accessories && config.accessories.ribbons) {
+      drawSatinBow(ctx, -45, -5, 0.8, '#e85d88', time);
+    }
+    ctx.restore();
+
+    // 2. Ultra-Chonky Round Barrel Torso
+    const bodyGrad = ctx.createRadialGradient(-4, -18, 8, -2, 0, 50);
+    bodyGrad.addColorStop(0, pigHi);
+    bodyGrad.addColorStop(0.55, pigPink);
+    bodyGrad.addColorStop(1, pigSh);
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(-2, 0, 44, 32, -0.02, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Optional Cozy Blanket on the cursed pig!
+    if (config.accessories && config.accessories.blanket) {
+      ctx.fillStyle = '#a84757';
+      ctx.beginPath();
+      ctx.moveTo(-30, -26);
+      ctx.quadraticCurveTo(0, -32, 26, -24);
+      ctx.lineTo(28, 12);
+      ctx.quadraticCurveTo(-2, 20, -32, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#f8efe2';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-32, 12);
+      ctx.quadraticCurveTo(-2, 20, 28, 12);
+      ctx.stroke();
+    }
+
+    // 3. Big Round Chubby Pig Head
+    const hx = 37;
+    const hy = -6 + headDip * 0.42;
+    const earBounce = Math.sin(time * (3.5 + g * 8)) * (2 + g * 4);
+
+    // Far floppy pig ear
+    ctx.fillStyle = pigFar;
+    ctx.beginPath();
+    ctx.moveTo(hx + 2, hy - 18);
+    ctx.quadraticCurveTo(hx + 16, hy - 28 - earBounce, hx + 18, hy - 12 - earBounce * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Round chubby head sphere
+    const headGrad = ctx.createRadialGradient(hx - 4, hy - 8, 4, hx, hy, 26);
+    headGrad.addColorStop(0, pigHi);
+    headGrad.addColorStop(0.65, pigPink);
+    headGrad.addColorStop(1, pigSh);
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.ellipse(hx, hy, 23, 21, 0.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Near floppy triangular pig ear
+    ctx.fillStyle = pigPink;
+    ctx.strokeStyle = hexAlpha(pigSh, 0.55);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(hx - 12, hy - 14);
+    ctx.quadraticCurveTo(hx - 2, hy - 31 - earBounce, hx + 4, hy - 14 - earBounce * 0.4);
+    ctx.quadraticCurveTo(hx - 4, hy - 10, hx - 12, hy - 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 4. ICONIC GIANT FLAT OVAL PINK PIG SNOUT!
+    const sx = hx + 22;
+    const sy = hy + 3;
+    ctx.fillStyle = '#f28ea4';
+    ctx.strokeStyle = '#c9687d';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 10.5, 12.2, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Two big dark oval piggy nostrils!
+    const nf = 1 + (pose.nostrilFlare || 0) * 0.25;
+    ctx.fillStyle = '#5c2635';
+    ctx.beginPath();
+    ctx.ellipse(sx - 3.0, sy, 2.2 * nf, 4.2 * nf, -0.08, 0, Math.PI * 2);
+    ctx.ellipse(sx + 3.6, sy - 0.3, 2.1 * nf, 4.0 * nf, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Silly derpy piggy smile / chewing chin
+    ctx.strokeStyle = '#7d3a4b';
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hx + 6, hy + 13);
+    ctx.quadraticCurveTo(hx + 14, hy + 17 + chew * 0.8, hx + 20, hy + 13 + chew * 0.5);
+    ctx.stroke();
+
+    // Rosy blushing cheek when kissing Seby/Dudu or petted!
+    if (horse.isKissing || horse.petAmount > 0.35) {
+      ctx.fillStyle = 'rgba(255, 86, 128, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(hx + 4, hy + 7, 6.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Hilarious Cursed Pig Eyes (or FULL Long Drive Giant Bulging Eyeballs!)
+    const ldx = horse.cursorLocalDirX || 0;
+    const ldy = horse.cursorLocalDirY || 0;
+    if (config.longDriveEyes) {
+      drawLongDriveEyeball(ctx, hx + 11, hy - 6, 9.6, ldx, ldy);
+      drawLongDriveEyeball(ctx, hx - 3, hy - 5, 11.0, ldx, ldy);
+    } else if (pose.happySquint > 0.55 || horse.isKissing) {
+      ctx.strokeStyle = '#29151a';
+      ctx.lineWidth = 2.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(hx - 1, hy - 4, 4.6, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx + 11, hy - 4.5, 3.8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    } else {
+      const drawDerpEye = (ex, ey, r, offX) => {
+        ctx.fillStyle = '#fffdf8';
+        ctx.beginPath();
+        ctx.arc(ex, ey, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#703a46';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#120b0d';
+        ctx.beginPath();
+        ctx.arc(ex + offX + ldx * r * 0.32, ey + ldy * r * 0.32, r * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex + 1.2, ey - 1.5, r * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      // Slight subtle derpy charm!
+      drawDerpEye(hx + 11.5, hy - 5.5, 4.7, 0.8);
+      drawDerpEye(hx - 1.5, hy - 5.0, 5.5, -0.5);
+    }
+
+    if (config.accessories && config.accessories.flowerCrown) {
+      drawFlowerCrown(ctx, hx - 1, hy - 20, 1.05, 0.08);
+    }
+
+    ctx.restore();
+
+    drawPigLeg(pose.legs.nearHind, false);
+    drawPigLeg(pose.legs.nearFront, false);
+  }
+
+  // ==================== Main Renderer Entry ====================
+
   function drawHorse(ctx, horse, pose, theme, time, selectionRole, isHovered) {
     const config = horse.config;
     const palette = horse.palette;
+    const secret = getNameSecret(config.name);
 
     ctx.save();
     ctx.translate(horse.x, horse.y);
     ctx.scale(horse.scale * horse.facing, horse.scale);
 
-    // 1. Soft ground contact shadow (shrinks subtly during airborne gallop suspension)
+    // 1. Soft ground contact shadow + Selection halo
     const airFactor = clamp(-pose.bodyBob / 16, 0, 0.35);
     ctx.save();
     ctx.fillStyle = theme.id === 'night' ? 'rgba(4, 8, 16, 0.36)' : 'rgba(18, 28, 14, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(
-      -3,
-      2,
-      60 * (1 - airFactor * 0.28),
-      10.5 * (1 - airFactor * 0.25),
-      0,
-      0,
-      Math.PI * 2
-    );
+    ctx.ellipse(-3, 2, 60 * (1 - airFactor * 0.28), 10.5 * (1 - airFactor * 0.25), 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Warm golden halo for primary selected horse, soft rose-gold halo for paired 2nd horse!
+    // Shimmering Golden Carrot aura glow around the horse!
+    if (horse.goldenAuraTimer > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 6);
+      const aura = ctx.createRadialGradient(0, -76, 12, 0, -76, 95);
+      aura.addColorStop(0, `rgba(255, 228, 118, ${(0.22 + pulse * 0.14).toFixed(3)})`);
+      aura.addColorStop(1, 'rgba(255, 228, 118, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -76, 95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     if (selectionRole || isHovered) {
       let ringColor = 'rgba(255, 244, 218, 0.38)';
       let ringWidth = 1.5;
@@ -1042,35 +1683,44 @@
     }
     ctx.restore();
 
-    // 2. Far-side legs (darker shaded for clean depth separation)
+    // ---- Secret Cursed Animal Overrides! (Seby/Dudu -> Hedgehog, Ana/Bubu -> Pig) ----
+    if (secret === 'hedgehog') {
+      drawCursedHedgehog(ctx, horse, pose, time);
+      ctx.restore();
+      return;
+    }
+    if (secret === 'pig') {
+      drawCursedPig(ctx, horse, pose, time);
+      ctx.restore();
+      return;
+    }
+
+    // ---- Realistic Procedural Horse (with optional Unicorn / Pegasus / Rainbow / Accessories / Long Drive Eyes) ----
+    const isRainbow = secret === 'rainbow';
+    const hasRibbons = !!(config.accessories && config.accessories.ribbons);
+
+    // Far Pegasus wing behind torso
+    if (secret === 'pegasus') {
+      drawPegasusWing(ctx, pose, palette, time, true);
+    }
+
     drawHorseLeg(ctx, pose.legs.farHind, pose, palette, config, true);
     drawHorseLeg(ctx, pose.legs.farFront, pose, palette, config, true);
 
-    // 3. Flowing Silky Tail
-    drawTail(ctx, pose, palette, time, config.seed);
+    drawTail(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons);
 
-    // 4. Sculpted Torso / Body with warm directional lighting
     const bodyGrad = makeTorsoGradient(ctx, pose, palette, false);
     traceTorsoPath(ctx, pose);
     ctx.fillStyle = bodyGrad;
     ctx.fill();
 
-    // Coat patterns (Dapples / Pinto / Appaloosa) clipped inside torso
     drawCoatPattern(ctx, pose, palette, config);
 
-    // Subtle muscle & topline sheen over torso
+    // Muscle & topline sheen
     ctx.save();
     traceTorsoPath(ctx, pose);
     ctx.clip();
-
-    const sheenGrad = ctx.createRadialGradient(
-      pose.croup.x + 8,
-      pose.croup.y + 4,
-      4,
-      pose.croup.x + 6,
-      pose.croup.y + 8,
-      38
-    );
+    const sheenGrad = ctx.createRadialGradient(pose.croup.x + 8, pose.croup.y + 4, 4, pose.croup.x + 6, pose.croup.y + 8, 38);
     sheenGrad.addColorStop(0, hexAlpha(palette.highlight, 0.34));
     sheenGrad.addColorStop(1, hexAlpha(palette.highlight, 0));
     ctx.fillStyle = sheenGrad;
@@ -1083,20 +1733,27 @@
     ctx.fillRect(-78, -80, 152, 48);
     ctx.restore();
 
-    // 5. Near-side legs (using the exact same body lighting gradient -> seamless hips & shoulders!)
+    // Cozy Knit Blanket draped over torso!
+    if (config.accessories && config.accessories.blanket) {
+      drawCozyBlanket(ctx, pose, config);
+    }
+
     drawHorseLeg(ctx, pose.legs.nearHind, pose, palette, config, false);
     drawHorseLeg(ctx, pose.legs.nearFront, pose, palette, config, false);
 
-    // 6. Neck & Flowing Silky Mane
-    drawNeckAndMane(ctx, pose, palette, time, config.seed);
+    // Near Pegasus wing cleanly emerging behind near shoulder!
+    if (secret === 'pegasus') {
+      drawPegasusWing(ctx, pose, palette, time, false);
+    }
 
-    // 7. Expressive 3/4 Visible Equine Head
-    drawExpressiveHead(ctx, pose, palette, config, time);
+    drawNeckAndMane(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons);
+    drawExpressiveHead(ctx, horse, pose, palette, config, time, secret);
 
     ctx.restore();
   }
 
   P.HorseRenderer = {
     drawHorse,
+    getNameSecret,
   };
 })();

@@ -51,6 +51,7 @@
     <button class="pill-btn" data-social="playBow" title="Playful prance &amp; paw greeting">Play</button>
     <button class="pill-btn" data-social="chase" title="Playful chase across the meadow">Chase</button>
     <button class="pill-btn" data-social="race" title="Side-by-side gallop race">Race</button>
+    <button class="pill-btn kiss-btn hidden" id="btn-pair-kiss" data-social="kiss" title="Special Kiss!">💋 Kiss</button>
     <div class="pill-divider"></div>
     <button class="pill-btn icon-only subtle" id="btn-pair-close" title="Clear Pair Selection">✕</button>
   </div>
@@ -126,6 +127,10 @@
           <button class="mini-btn" id="btn-random-name" title="Random Cozy Name">🎲</button>
         </div>
         <div class="chip-row hidden" id="name-ideas-row"></div>
+        <div class="bond-row" title="Pet and feed treats to grow your bond!">
+          <span class="bond-label">Bond</span>
+          <span class="bond-hearts" id="bond-hearts">♥♡♡♡♡</span>
+        </div>
       </div>
 
       <div class="section">
@@ -225,6 +230,28 @@
           <button class="chip" data-value="1.1">Tall</button>
         </div>
       </div>
+
+      <div class="section">
+        <span class="section-label">Accessories &amp; Fun</span>
+        <div class="acc-grid">
+          <button class="toggle-pill compact" id="btn-acc-crown">
+            <span class="toggle-check">✓</span>
+            🌸 Crown
+          </button>
+          <button class="toggle-pill compact" id="btn-acc-blanket">
+            <span class="toggle-check">✓</span>
+            🧣 Blanket
+          </button>
+          <button class="toggle-pill compact" id="btn-acc-ribbons">
+            <span class="toggle-check">✓</span>
+            🎀 Ribbons
+          </button>
+          <button class="toggle-pill compact meme-toggle" id="btn-long-drive-eyes" title="Giant staring eyes!">
+            <span class="toggle-check">✓</span>
+            👁️ Big Eyes
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- SCENERY PANEL -->
@@ -261,6 +288,10 @@
       <div class="section">
         <span class="section-label">Details</span>
         <div class="toggle-stack">
+          <button class="toggle-pill" id="btn-toggle-live-sky">
+            <span class="toggle-check" id="check-live-sky">✓</span>
+            Real Clock Sky (Time of Day)
+          </button>
           <button class="toggle-pill" id="btn-toggle-particles">
             <span class="toggle-check" id="check-particles">✓</span>
             Ambient Particles
@@ -298,19 +329,19 @@
       </div>
 
       <div class="guide-card">
-        <div class="guide-card-title">🥕 Giving Treats</div>
+        <div class="guide-card-title">🥕 Treats &amp; Apple Tree</div>
         <ul class="guide-list">
-          <li>Open <strong>Treat</strong> and pick a <strong>Carrot</strong>, <strong>Apple</strong>, or <strong>Sugar Cube</strong>.</li>
-          <li>Hold a treat near a horse's muzzle to hand-feed, or click the grass to drop treats for the herd.</li>
+          <li>Open <strong>Treat</strong> and pick a <strong>Carrot</strong>, <strong>Apple</strong>, or <strong>Sugar Cube</strong> — watch out for rare shimmering <em>Golden Carrots</em>!</li>
+          <li>Hold a treat near a horse's muzzle to hand-feed, click the grass to drop treats, or <strong>click the apple tree</strong> to shake fresh apples down!</li>
         </ul>
       </div>
 
       <div class="guide-card">
-        <div class="guide-card-title">🎨 Herd &amp; Scenery</div>
+        <div class="guide-card-title">🎨 Herd, Scenery &amp; Secrets</div>
         <ul class="guide-list">
-          <li><strong>Herd:</strong> Keep <strong>1–5 horses</strong>, rename them (type or tap <em>Name Ideas</em>), pick coat presets, or customize colors &amp; markings.</li>
-          <li><strong>Scene:</strong> Switch between 5 cozy moods or tint the sky, horizon, and meadow freely.</li>
-          <li>Tap <strong>›</strong> on the toolbar anytime to tuck controls away. Your horses save automatically!</li>
+          <li><strong>Herd:</strong> Keep <strong>1–5 horses</strong>, rename them, grow their <em>Bond</em>, dress them with crowns, blankets, ribbons, or silly <em>Big Eyes</em>!</li>
+          <li><strong>Scene:</strong> Try all 6 cozy moods (including <strong>Cozy Rain</strong> + after-rain rainbows) or enable <strong>Real Clock Sky</strong>.</li>
+          <li><em>Psst…</em> try typing special names in the Herd panel to discover hidden surprises!</li>
         </ul>
       </div>
     </div>
@@ -322,6 +353,7 @@
   <script src="src/particles.js"></script>
   <script src="src/scenery.js"></script>
   <script src="src/treats.js"></script>
+  <script src="src/wildlife.js"></script>
   <script src="src/horseKinematics.js"></script>
   <script src="src/horseRenderer.js"></script>
   <script src="src/herd.js"></script>

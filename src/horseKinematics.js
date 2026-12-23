@@ -488,7 +488,7 @@
 
     // Blinking & warm happy squint (petting, happy chewing, or gentle nuzzling)
     const happySquint = clamp(
-      pet * 0.85 + eatChew * 0.8 + eatReach * 0.35 + socialNuzzle * 0.72,
+      pet * 0.85 + eatChew * 0.8 + eatReach * 0.35 + socialNuzzle * 0.72 + (horse.isKissing ? 0.9 : 0),
       0,
       0.92
     );

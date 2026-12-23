@@ -162,6 +162,17 @@ html, body {
   white-space: nowrap;
 }
 
+.pill-btn.kiss-btn {
+  background: rgba(255, 118, 162, 0.24);
+  border-color: rgba(255, 148, 186, 0.72);
+  color: #ffe3ee;
+  font-weight: 600;
+}
+
+.pill-btn.kiss-btn:hover {
+  background: rgba(255, 118, 162, 0.38);
+}
+
 /* ==================== Active Treat Bar ==================== */
 .treat-bar {
   position: fixed;
@@ -512,6 +523,42 @@ html, body {
 
 .name-input::placeholder {
   color: var(--text-muted);
+}
+
+.bond-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 0;
+  font-size: 11.5px;
+}
+
+.bond-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.bond-hearts {
+  color: #ff8ea8;
+  letter-spacing: 2px;
+  font-size: 13px;
+}
+
+.acc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.toggle-pill.compact {
+  padding: 6px 8px;
+  font-size: 11.5px;
+  gap: 6px;
+}
+
+.toggle-pill.meme-toggle.active {
+  border-color: rgba(255, 168, 130, 0.72);
+  background: rgba(255, 148, 110, 0.22);
 }
 
 /* Coat Presets */

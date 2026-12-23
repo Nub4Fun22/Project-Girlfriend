@@ -41,6 +41,7 @@
         pairLabelA: document.getElementById('pair-label-a'),
         pairDotB: document.getElementById('pair-dot-b'),
         pairLabelB: document.getElementById('pair-label-b'),
+        btnPairKiss: document.getElementById('btn-pair-kiss'),
         btnPairClose: document.getElementById('btn-pair-close'),
         treatBar: document.getElementById('treat-bar'),
         toolbar: document.getElementById('hud-toolbar'),
@@ -67,6 +68,7 @@
         btnRandomName: document.getElementById('btn-random-name'),
         btnToggleNameIdeas: document.getElementById('btn-toggle-name-ideas'),
         nameIdeasRow: document.getElementById('name-ideas-row'),
+        bondHearts: document.getElementById('bond-hearts'),
         coatPresetGrid: document.getElementById('coat-preset-grid'),
         btnSyncTail: document.getElementById('btn-sync-tail'),
 
@@ -75,8 +77,14 @@
         patternChips: document.getElementById('pattern-chips'),
         sizeChips: document.getElementById('size-chips'),
 
+        btnAccCrown: document.getElementById('btn-acc-crown'),
+        btnAccBlanket: document.getElementById('btn-acc-blanket'),
+        btnAccRibbons: document.getElementById('btn-acc-ribbons'),
+        btnLongDriveEyes: document.getElementById('btn-long-drive-eyes'),
+
         themeGrid: document.getElementById('theme-grid'),
         btnResetSceneColors: document.getElementById('btn-reset-scene-colors'),
+        btnToggleLiveSky: document.getElementById('btn-toggle-live-sky'),
         btnToggleParticles: document.getElementById('btn-toggle-particles'),
         btnToggleFence: document.getElementById('btn-toggle-fence'),
         btnToggleAutonomy: document.getElementById('btn-toggle-autonomy'),
@@ -139,8 +147,14 @@
           `</div>` +
           `<span>${th.name}</span>`;
         card.addEventListener('click', () => {
+          const prevTheme = this.app.state.scenery.themeId;
           this.app.state.scenery.themeId = th.id;
+          this.app.state.scenery.liveTimeSync = false;
           this.app.state.scenery.customColors = {};
+          // Switching from Cozy Rain to a sunny/pastel/golden sky reveals a gentle after-rain rainbow!
+          if (prevTheme === 'rain' && (th.id === 'sunny' || th.id === 'golden' || th.id === 'pastel')) {
+            this.app.wildlife.triggerRainbow();
+          }
           this.closeColorPicker();
           this.app.onStateChanged();
           this.refreshSceneryPanel();
@@ -389,6 +403,26 @@
       this._bindChipGroup(this.el.patternChips, 'pattern');
       this._bindChipGroup(this.el.sizeChips, 'size', true);
 
+      // Accessories & Long Drive Eyes meme toggle
+      const toggleAcc = (key) => {
+        const cfg = this.getEditingHorseConfig();
+        if (!cfg) return;
+        cfg.accessories = cfg.accessories || { flowerCrown: false, blanket: false, ribbons: false };
+        cfg.accessories[key] = !cfg.accessories[key];
+        this.app.onStateChanged();
+        this.refreshHerdPanel();
+      };
+      this.el.btnAccCrown.addEventListener('click', () => toggleAcc('flowerCrown'));
+      this.el.btnAccBlanket.addEventListener('click', () => toggleAcc('blanket'));
+      this.el.btnAccRibbons.addEventListener('click', () => toggleAcc('ribbons'));
+      this.el.btnLongDriveEyes.addEventListener('click', () => {
+        const cfg = this.getEditingHorseConfig();
+        if (!cfg) return;
+        cfg.longDriveEyes = !cfg.longDriveEyes;
+        this.app.onStateChanged();
+        this.refreshHerdPanel();
+      });
+
       // Scenery custom colors
       document.querySelectorAll('[data-scene-color]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -407,6 +441,12 @@
       this.el.btnResetSceneColors.addEventListener('click', () => {
         this.app.state.scenery.customColors = {};
         this.closeColorPicker();
+        this.app.onStateChanged();
+        this.refreshSceneryPanel();
+      });
+
+      this.el.btnToggleLiveSky.addEventListener('click', () => {
+        this.app.state.scenery.liveTimeSync = !this.app.state.scenery.liveTimeSync;
         this.app.onStateChanged();
         this.refreshSceneryPanel();
       });
@@ -726,6 +766,11 @@
         this.el.horseNameInput.value = cfg.name || '';
       }
 
+      // Update Bond hearts display (1..5 hearts based on 0..100 bond score)
+      const bond = typeof cfg.bond === 'number' ? cfg.bond : 15;
+      const filled = clamp(Math.ceil(bond / 20), 1, 5);
+      this.el.bondHearts.textContent = '♥'.repeat(filled) + '♡'.repeat(5 - filled);
+
       this._refreshHorseDots(cfg);
       this.el.btnSyncTail.classList.toggle('active', !!cfg.syncTail);
 
@@ -733,6 +778,12 @@
       this._markActiveChip(this.el.legChips, cfg.legMarking);
       this._markActiveChip(this.el.patternChips, cfg.pattern);
       this._markActiveChip(this.el.sizeChips, String(cfg.size || 1.0), true);
+
+      const acc = cfg.accessories || {};
+      this.el.btnAccCrown.classList.toggle('active', !!acc.flowerCrown);
+      this.el.btnAccBlanket.classList.toggle('active', !!acc.blanket);
+      this.el.btnAccRibbons.classList.toggle('active', !!acc.ribbons);
+      this.el.btnLongDriveEyes.classList.toggle('active', !!cfg.longDriveEyes);
     }
 
     _markActiveChip(container, value, numeric) {
@@ -764,9 +815,10 @@
     refreshSceneryPanel() {
       const sc = this.app.state.scenery;
       this.el.themeGrid.querySelectorAll('.theme-card').forEach((c) => {
-        c.classList.toggle('active', c.dataset.themeId === sc.themeId);
+        c.classList.toggle('active', !sc.liveTimeSync && c.dataset.themeId === sc.themeId);
       });
       this._refreshSceneDots();
+      this.el.btnToggleLiveSky.classList.toggle('active', !!sc.liveTimeSync);
       this.el.btnToggleParticles.classList.toggle('active', !!sc.ambientParticles);
       this.el.btnToggleFence.classList.toggle('active', !!sc.showFenceAndTrees);
       this.el.btnToggleAutonomy.classList.toggle('active', !!sc.autonomousHerd);
@@ -802,6 +854,10 @@
         this.el.pairLabelA.textContent = pair[0].config.name;
         this.el.pairDotB.style.background = pair[1].config.coat;
         this.el.pairLabelB.textContent = pair[1].config.name;
+
+        // Show special Kiss button whenever Ana/Bubu & Seby/Dudu are paired!
+        const isLovePair = this.app.herd.isSpecialLovePair(pair[0], pair[1]);
+        this.el.btnPairKiss.classList.toggle('hidden', !isLovePair);
 
         const activeKind =
           pair[0].social && pair[0].social.partnerId === pair[1].config.id

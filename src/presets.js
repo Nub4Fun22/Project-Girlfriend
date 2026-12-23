@@ -314,6 +314,36 @@
       snowCap: false,
       blossomTrees: true,
     },
+    {
+      id: 'rain',
+      name: 'Cozy Rain',
+      skyTop: '#4c5e73',
+      skyMid: '#73879c',
+      skyBottom: '#aabbc7',
+      sunColor: '#e4edf5',
+      sunGlow: 'rgba(210, 226, 240, 0.22)',
+      cloudColor: 'rgba(130, 146, 166, 0.85)',
+      cloudShadow: 'rgba(66, 78, 96, 0.65)',
+      hillFar: '#5f767c',
+      hillMid: '#4f6e62',
+      grassFar: '#547d58',
+      grassNear: '#3e6645',
+      grassHighlight: '#6b946a',
+      fenceWood: '#614d3d',
+      fenceShadow: '#3c2e24',
+      treeFoliage: '#385c47',
+      treeHighlight: '#50755b',
+      ambientLight: 'rgba(165, 195, 220, 0.14)',
+      horseTint: '#bfd4e8',
+      horseTintStrength: 0.12,
+      particleType: 'rain',
+      stars: 0,
+      celestial: 'none',
+      celestialPos: { x: 0.72, y: 0.2 },
+      snowCap: false,
+      blossomTrees: false,
+      isRain: true,
+    },
   ];
 
   const DEFAULT_NAMES = ['Willow', 'Clover', 'Hazel', 'Maple', 'Bramble'];
@@ -340,6 +370,13 @@
       pattern: preset.pattern,
       size: index === 1 ? 0.96 : index === 2 ? 1.04 : 1.0,
       seed: 1000 + index * 317 + Math.floor(Math.random() * 500),
+      accessories: {
+        flowerCrown: false,
+        blanket: false,
+        ribbons: false,
+      },
+      longDriveEyes: false,
+      bond: 15,
     };
   }
 
@@ -356,6 +393,7 @@
         ambientParticles: true,
         showFenceAndTrees: true,
         autonomousHerd: true,
+        liveTimeSync: false,
       },
       ui: {
         collapsed: false,
@@ -372,8 +410,24 @@
         return getDefaultState();
       }
       const def = getDefaultState();
+      const loadedHorses = parsed.horses.slice(0, 5).map((h) =>
+        Object.assign(
+          {
+            accessories: { flowerCrown: false, blanket: false, ribbons: false },
+            longDriveEyes: false,
+            bond: 15,
+          },
+          h,
+          {
+            accessories: Object.assign(
+              { flowerCrown: false, blanket: false, ribbons: false },
+              h.accessories || {}
+            ),
+          }
+        )
+      );
       return {
-        horses: parsed.horses.slice(0, 5),
+        horses: loadedHorses,
         scenery: Object.assign({}, def.scenery, parsed.scenery || {}),
         ui: Object.assign({}, def.ui, parsed.ui || {}),
       };
@@ -390,20 +444,85 @@
     }
   }
 
+  function blendThemes(a, b, t) {
+    const mix = P.Utils.mixHex;
+    const lerp = P.Utils.lerp;
+    return Object.assign({}, t < 0.5 ? a : b, {
+      skyTop: mix(a.skyTop, b.skyTop, t),
+      skyMid: mix(a.skyMid, b.skyMid, t),
+      skyBottom: mix(a.skyBottom, b.skyBottom, t),
+      sunColor: mix(a.sunColor, b.sunColor, t),
+      hillFar: mix(a.hillFar, b.hillFar, t),
+      hillMid: mix(a.hillMid, b.hillMid, t),
+      grassFar: mix(a.grassFar, b.grassFar, t),
+      grassNear: mix(a.grassNear, b.grassNear, t),
+      grassHighlight: mix(a.grassHighlight, b.grassHighlight, t),
+      fenceWood: mix(a.fenceWood, b.fenceWood, t),
+      fenceShadow: mix(a.fenceShadow, b.fenceShadow, t),
+      treeFoliage: mix(a.treeFoliage, b.treeFoliage, t),
+      treeHighlight: mix(a.treeHighlight, b.treeHighlight, t),
+      stars: lerp(a.stars || 0, b.stars || 0, t),
+    });
+  }
+
+  function getLiveClockTheme() {
+    const now = new Date();
+    const hour = now.getHours() + now.getMinutes() / 60;
+    const sunny = SCENERY_THEMES.find((t) => t.id === 'sunny');
+    const golden = SCENERY_THEMES.find((t) => t.id === 'golden');
+    const night = SCENERY_THEMES.find((t) => t.id === 'night');
+    const pastel = SCENERY_THEMES.find((t) => t.id === 'pastel');
+
+    let res;
+    if (hour >= 5 && hour < 7.5) {
+      res = blendThemes(night, pastel, (hour - 5) / 2.5);
+      res.celestial = 'sun';
+      res.celestialPos = { x: P.Utils.lerp(0.14, 0.25, (hour - 5) / 2.5), y: P.Utils.lerp(0.45, 0.3, (hour - 5) / 2.5) };
+    } else if (hour >= 7.5 && hour < 10) {
+      res = blendThemes(pastel, sunny, (hour - 7.5) / 2.5);
+      res.celestial = 'sun';
+      res.celestialPos = { x: P.Utils.lerp(0.25, 0.45, (hour - 7.5) / 2.5), y: P.Utils.lerp(0.3, 0.16, (hour - 7.5) / 2.5) };
+    } else if (hour >= 10 && hour < 16.5) {
+      res = Object.assign({}, sunny);
+      const dayT = (hour - 10) / 6.5;
+      res.celestialPos = { x: P.Utils.lerp(0.45, 0.78, dayT), y: 0.15 + Math.pow(dayT - 0.5, 2) * 0.24 };
+    } else if (hour >= 16.5 && hour < 19.5) {
+      const t = (hour - 16.5) / 3.0;
+      res = blendThemes(sunny, golden, t);
+      res.celestial = 'sun';
+      res.celestialPos = { x: P.Utils.lerp(0.78, 0.86, t), y: P.Utils.lerp(0.22, 0.42, t) };
+    } else if (hour >= 19.5 && hour < 21.5) {
+      const t = (hour - 19.5) / 2.0;
+      res = blendThemes(golden, night, t);
+      res.celestial = t > 0.55 ? 'moon' : 'sun';
+      res.celestialPos = t > 0.55 ? { x: 0.24, y: 0.24 } : { x: 0.88, y: 0.46 };
+    } else {
+      res = Object.assign({}, night);
+      const nHour = hour >= 21.5 ? hour - 21.5 : hour + 2.5;
+      const nT = P.Utils.clamp(nHour / 7.5, 0, 1);
+      res.celestial = 'moon';
+      res.celestialPos = { x: P.Utils.lerp(0.24, 0.78, nT), y: 0.16 + Math.pow(nT - 0.5, 2) * 0.2 };
+    }
+    return res;
+  }
+
   function getResolvedTheme(sceneryState) {
-    const base =
-      SCENERY_THEMES.find((t) => t.id === sceneryState.themeId) || SCENERY_THEMES[0];
+    const base = sceneryState.liveTimeSync
+      ? getLiveClockTheme()
+      : SCENERY_THEMES.find((t) => t.id === sceneryState.themeId) || SCENERY_THEMES[0];
     const custom = sceneryState.customColors || {};
     const theme = Object.assign({}, base);
-    if (custom.skyTop) theme.skyTop = custom.skyTop;
-    if (custom.skyBottom) {
-      theme.skyBottom = custom.skyBottom;
-      theme.skyMid = P.Utils.mixHex(theme.skyTop, custom.skyBottom, 0.52);
-    }
-    if (custom.grassNear) {
-      theme.grassNear = custom.grassNear;
-      theme.grassFar = P.Utils.shiftHex(custom.grassNear, 9, -4, 3);
-      theme.grassHighlight = P.Utils.shiftHex(custom.grassNear, 16, 4, 6);
+    if (!sceneryState.liveTimeSync) {
+      if (custom.skyTop) theme.skyTop = custom.skyTop;
+      if (custom.skyBottom) {
+        theme.skyBottom = custom.skyBottom;
+        theme.skyMid = P.Utils.mixHex(theme.skyTop, custom.skyBottom, 0.52);
+      }
+      if (custom.grassNear) {
+        theme.grassNear = custom.grassNear;
+        theme.grassFar = P.Utils.shiftHex(custom.grassNear, 9, -4, 3);
+        theme.grassHighlight = P.Utils.shiftHex(custom.grassNear, 16, 4, 6);
+      }
     }
     return theme;
   }
