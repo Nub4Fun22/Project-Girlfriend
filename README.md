@@ -14,4 +14,4 @@ This project is an interactive desktop wallpaper featuring animated horses movin
 ## 🛠️ Getting Started
 1. Clone this repository:
    ```bash
-   git clone https://github.com
+   git clone https://github.com/Nub4Fun22/Project-Girlfriend
