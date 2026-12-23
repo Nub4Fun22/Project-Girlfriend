@@ -232,24 +232,105 @@
       </div>
 
       <div class="section">
-        <span class="section-label">Accessories &amp; Fun</span>
+        <span class="section-label">Equipment &amp; Accessories</span>
         <div class="acc-grid">
-          <button class="toggle-pill compact" id="btn-acc-crown">
+          <button class="toggle-pill compact" id="btn-acc-saddle">
             <span class="toggle-check">✓</span>
-            🌸 Crown
+            🏇 Saddle
+          </button>
+          <button class="toggle-pill compact" id="btn-acc-bridle">
+            <span class="toggle-check">✓</span>
+            🪢 Bridle
+          </button>
+          <button class="toggle-pill compact" id="btn-acc-wraps">
+            <span class="toggle-check">✓</span>
+            🩹 Leg Wraps
           </button>
           <button class="toggle-pill compact" id="btn-acc-blanket">
             <span class="toggle-check">✓</span>
             🧣 Blanket
           </button>
+          <button class="toggle-pill compact" id="btn-acc-crown">
+            <span class="toggle-check">✓</span>
+            🌸 Crown
+          </button>
           <button class="toggle-pill compact" id="btn-acc-ribbons">
             <span class="toggle-check">✓</span>
             🎀 Ribbons
           </button>
-          <button class="toggle-pill compact meme-toggle" id="btn-long-drive-eyes" title="Giant staring eyes!">
-            <span class="toggle-check">✓</span>
-            👁️ Big Eyes
-          </button>
+        </div>
+
+        <!-- Contextual Gear Style customization (visible whenever any equipment/accessory is equipped!) -->
+        <div class="sub-card hidden" id="gear-custom-card">
+          <span class="sub-card-title">Customize Gear &amp; Accessories</span>
+          <div class="color-row-grid">
+            <button class="color-slot" data-gear-color="tackColor">
+              <span class="color-dot" id="dot-tackColor"></span>
+              <span>Leather</span>
+            </button>
+            <button class="color-slot" data-gear-color="blanketColor">
+              <span class="color-dot" id="dot-blanketColor"></span>
+              <span>Fabric</span>
+            </button>
+            <button class="color-slot" data-gear-color="accentColor">
+              <span class="color-dot" id="dot-accentColor"></span>
+              <span>Accent</span>
+            </button>
+          </div>
+          <div id="gear-picker-slot"></div>
+          <div class="sub-row">
+            <span class="sub-mini-label">Blanket</span>
+            <div class="chip-row" id="blanket-pattern-chips">
+              <button class="chip" data-value="plaid">Plaid</button>
+              <button class="chip" data-value="solid">Solid</button>
+              <button class="chip" data-value="hearts">Hearts</button>
+              <button class="chip" data-value="stars">Stars</button>
+            </div>
+          </div>
+          <div class="sub-row">
+            <span class="sub-mini-label">Metal</span>
+            <div class="chip-row" id="gear-metal-chips">
+              <button class="chip" data-value="gold">Gold</button>
+              <button class="chip" data-value="silver">Silver</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <span class="section-label">Meme Mode</span>
+        <button class="toggle-pill compact meme-toggle" id="btn-long-drive-eyes" title="Giant staring eyes!">
+          <span class="toggle-check">✓</span>
+          👁️ Big Eyes (The Long Drive)
+        </button>
+
+        <div class="sub-card hidden" id="bigeyes-custom-card">
+          <span class="sub-card-title">Customize Big Eyes</span>
+          <div class="sub-row">
+            <span class="sub-mini-label">Size</span>
+            <div class="chip-row" id="bigeyes-size-chips">
+              <button class="chip" data-value="0.82">Normal</button>
+              <button class="chip" data-value="1.05">Huge</button>
+              <button class="chip" data-value="1.38">MEGA</button>
+            </div>
+          </div>
+          <div class="sub-row">
+            <span class="sub-mini-label">Style</span>
+            <div class="chip-row" id="bigeyes-style-chips">
+              <button class="chip" data-value="classic">Classic</button>
+              <button class="chip" data-value="bloodshot">Bloodshot</button>
+              <button class="chip" data-value="hearts">Hearts</button>
+              <button class="chip" data-value="googly">Googly</button>
+            </div>
+          </div>
+          <div class="sub-row-inline">
+            <button class="color-slot" data-bigeyes-color="pupilColor">
+              <span class="color-dot" id="dot-pupilColor"></span>
+              <span>Pupil / Iris Color</span>
+            </button>
+            <button class="mini-btn" id="btn-reset-bigeyes-color" title="Reset to classic dark">Reset</button>
+          </div>
+          <div id="bigeyes-picker-slot"></div>
         </div>
       </div>
     </div>
@@ -339,7 +420,7 @@
       <div class="guide-card">
         <div class="guide-card-title">🎨 Herd, Scenery &amp; Secrets</div>
         <ul class="guide-list">
-          <li><strong>Herd:</strong> Keep <strong>1–5 horses</strong>, rename them, grow their <em>Bond</em>, dress them with crowns, blankets, ribbons, or silly <em>Big Eyes</em>!</li>
+          <li><strong>Herd:</strong> Keep <strong>1–5 horses</strong>, rename them, grow their <em>Bond</em>, and equip customizable <strong>Saddles, Bridles, Leg Wraps, Blankets, Crowns, Ribbons</strong>, or customizable <em>Big Eyes</em>!</li>
           <li><strong>Scene:</strong> Try all 6 cozy moods (including <strong>Cozy Rain</strong> + after-rain rainbows) or enable <strong>Real Clock Sky</strong>.</li>
           <li><em>Psst…</em> try typing special names in the Herd panel to discover hidden surprises!</li>
         </ul>

@@ -374,8 +374,23 @@
         flowerCrown: false,
         blanket: false,
         ribbons: false,
+        saddle: false,
+        bridle: false,
+        legWraps: false,
+      },
+      gearStyle: {
+        tackColor: '#5c341d',
+        blanketColor: '#a84757',
+        accentColor: '#f287a4',
+        blanketPattern: 'plaid',
+        metal: 'gold',
       },
       longDriveEyes: false,
+      bigEyesConfig: {
+        size: 1.05,
+        style: 'classic',
+        pupilColor: '#111011',
+      },
       bond: 15,
     };
   }
@@ -410,19 +425,37 @@
         return getDefaultState();
       }
       const def = getDefaultState();
+      const defaultAcc = {
+        flowerCrown: false,
+        blanket: false,
+        ribbons: false,
+        saddle: false,
+        bridle: false,
+        legWraps: false,
+      };
+      const defaultGear = {
+        tackColor: '#5c341d',
+        blanketColor: '#a84757',
+        accentColor: '#f287a4',
+        blanketPattern: 'plaid',
+        metal: 'gold',
+      };
+      const defaultBigEyes = {
+        size: 1.05,
+        style: 'classic',
+        pupilColor: '#111011',
+      };
       const loadedHorses = parsed.horses.slice(0, 5).map((h) =>
         Object.assign(
           {
-            accessories: { flowerCrown: false, blanket: false, ribbons: false },
             longDriveEyes: false,
             bond: 15,
           },
           h,
           {
-            accessories: Object.assign(
-              { flowerCrown: false, blanket: false, ribbons: false },
-              h.accessories || {}
-            ),
+            accessories: Object.assign({}, defaultAcc, h.accessories || {}),
+            gearStyle: Object.assign({}, defaultGear, h.gearStyle || {}),
+            bigEyesConfig: Object.assign({}, defaultBigEyes, h.bigEyesConfig || {}),
           }
         )
       );

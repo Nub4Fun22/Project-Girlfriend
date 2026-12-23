@@ -101,7 +101,10 @@
       ctx.stroke();
 
       drawTaperedSegment(ctx, fetlock.x, fetlock.y, 3.3, hoof.x - 1.4, hoof.y - 3.6, 3.1, coatBase);
-      drawLegMarking(ctx, hock, fetlock, hoof, config.legMarking, markColor);
+    drawLegMarking(ctx, hock, fetlock, hoof, config.legMarking, markColor);
+      if (config.accessories && config.accessories.legWraps) {
+        drawLegWrap(ctx, hock, fetlock, config, isFar);
+      }
     } else {
       const { shoulder, elbow, joint: knee, fetlock, hoof } = leg;
       ctx.fillStyle = upperGrad;
@@ -123,6 +126,9 @@
 
       drawTaperedSegment(ctx, fetlock.x, fetlock.y, 3.1, hoof.x - 1.4, hoof.y - 3.6, 3.0, coatBase);
       drawLegMarking(ctx, knee, fetlock, hoof, config.legMarking, markColor);
+      if (config.accessories && config.accessories.legWraps) {
+        drawLegWrap(ctx, knee, fetlock, config, isFar);
+      }
     }
 
     drawHoof(ctx, leg.fetlock, leg.hoof, leg.pasternFlex, palette, isFar);
@@ -301,10 +307,68 @@
     ctx.restore();
   }
 
+  function getGearStyle(config) {
+    const g = (config && config.gearStyle) || {};
+    const metal = g.metal === 'silver' ? '#d8e0ea' : '#ecc566';
+    const metalDark = g.metal === 'silver' ? '#8c96a6' : '#a87d2c';
+    return {
+      tackColor: g.tackColor || '#5c341d',
+      blanketColor: g.blanketColor || '#a84757',
+      accentColor: g.accentColor || '#f287a4',
+      blanketPattern: g.blanketPattern || 'plaid',
+      metal,
+      metalDark,
+    };
+  }
+
   /**
-   * Cozy Winter Knit Blanket draped warmly over the horse's back & barrel!
+   * Protective equestrian Polo Leg Wraps wrapped neatly around each cannon bone!
+   */
+  function drawLegWrap(ctx, upperJoint, fetlock, config, isFar) {
+    const gear = getGearStyle(config);
+    const wrapBase = isFar ? shiftHex(gear.blanketColor, -14, 2, 0) : gear.blanketColor;
+    const wrapHi = shiftHex(wrapBase, 14, -4, 0);
+    const wrapTrim = isFar ? shiftHex(gear.accentColor, -14, 0, 0) : gear.accentColor;
+
+    const topX = lerp(upperJoint.x, fetlock.x, 0.22);
+    const topY = lerp(upperJoint.y, fetlock.y, 0.22);
+    const botX = lerp(upperJoint.x, fetlock.x, 0.84);
+    const botY = lerp(upperJoint.y, fetlock.y, 0.84);
+
+    drawTaperedSegment(ctx, topX, topY, 4.6, botX, botY, 3.9, wrapBase);
+
+    // Subtle polo wrap spiral seam lines & top Velcro accent band
+    ctx.save();
+    ctx.strokeStyle = hexAlpha(wrapHi, 0.52);
+    ctx.lineWidth = 1.05;
+    for (let i = 1; i <= 3; i++) {
+      const t = i / 4;
+      const sx = lerp(topX, botX, t);
+      const sy = lerp(topY, botY, t);
+      ctx.beginPath();
+      ctx.moveTo(sx - 3.8, sy - 0.8);
+      ctx.lineTo(sx + 3.8, sy + 1.0);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = hexAlpha(wrapTrim, 0.85);
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(topX - 4.1, topY + 0.8);
+    ctx.lineTo(topX + 4.1, topY + 0.8);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * Cozy Customizable Horse Blanket (supports Plaid, Solid, Hearts, and Stars patterns + custom colors!).
    */
   function drawCozyBlanket(ctx, pose, config) {
+    const gear = getGearStyle(config);
+    const base = gear.blanketColor;
+    const trim = '#f8efe2';
+    const accent = gear.accentColor;
+    const pat = gear.blanketPattern;
+
     ctx.save();
     traceTorsoPath(ctx, pose);
     ctx.clip();
@@ -314,8 +378,11 @@
     ctx.translate(cx, cy);
     ctx.rotate(pose.bodyPitch);
 
-    // Rich cozy burgundy-rose plaid blanket
-    ctx.fillStyle = '#a84757';
+    const bGrad = ctx.createLinearGradient(0, -32, 0, 20);
+    bGrad.addColorStop(0, shiftHex(base, 10, -2, 0));
+    bGrad.addColorStop(0.65, base);
+    bGrad.addColorStop(1, shiftHex(base, -12, 4, 0));
+    ctx.fillStyle = bGrad;
     ctx.beginPath();
     ctx.moveTo(-42, -30);
     ctx.quadraticCurveTo(-5, -24, 28, -32);
@@ -324,35 +391,61 @@
     ctx.closePath();
     ctx.fill();
 
-    // Soft cream & gold plaid stripes
-    ctx.strokeStyle = 'rgba(255, 240, 218, 0.48)';
-    ctx.lineWidth = 2.2;
-    for (let x = -34; x <= 26; x += 14) {
+    if (pat === 'plaid') {
+      ctx.strokeStyle = 'rgba(255, 240, 218, 0.44)';
+      ctx.lineWidth = 2.2;
+      for (let x = -34; x <= 26; x += 14) {
+        ctx.beginPath();
+        ctx.moveTo(x, -30);
+        ctx.lineTo(x + 2, 16);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = hexAlpha(accent, 0.52);
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.moveTo(x, -30);
-      ctx.lineTo(x + 2, 16);
+      ctx.moveTo(-46, -6);
+      ctx.quadraticCurveTo(-4, -1, 34, -7);
+      ctx.moveTo(-46, 4);
+      ctx.quadraticCurveTo(-4, 9, 34, 3);
       ctx.stroke();
+    } else if (pat === 'hearts') {
+      ctx.fillStyle = hexAlpha(accent, 0.85);
+      const pts = [[-28, -10], [-10, -6], [8, -10], [22, -4], [-18, 5], [0, 6], [16, 4]];
+      for (let i = 0; i < pts.length; i++) {
+        const [hx, hy] = pts[i];
+        const s = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy + s * 0.35);
+        ctx.bezierCurveTo(hx - s, hy - s * 0.2, hx - s * 0.55, hy - s * 0.95, hx, hy - s * 0.35);
+        ctx.bezierCurveTo(hx + s * 0.55, hy - s * 0.95, hx + s, hy - s * 0.2, hx, hy + s * 0.35);
+        ctx.fill();
+      }
+    } else if (pat === 'stars') {
+      ctx.fillStyle = hexAlpha(gear.metal, 0.88);
+      const pts = [[-30, -10], [-14, -4], [4, -11], [20, -5], [-20, 6], [-2, 7], [15, 5]];
+      for (let i = 0; i < pts.length; i++) {
+        const [sx, sy] = pts[i];
+        const s = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - s);
+        ctx.quadraticCurveTo(sx, sy, sx + s, sy);
+        ctx.quadraticCurveTo(sx, sy, sx, sy + s);
+        ctx.quadraticCurveTo(sx, sy, sx - s, sy);
+        ctx.quadraticCurveTo(sx, sy, sx, sy - s);
+        ctx.fill();
+      }
     }
-    ctx.strokeStyle = 'rgba(240, 198, 128, 0.5)';
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.moveTo(-46, -6);
-    ctx.quadraticCurveTo(-4, -1, 34, -7);
-    ctx.moveTo(-46, 4);
-    ctx.quadraticCurveTo(-4, 9, 34, 3);
-    ctx.stroke();
 
-    // Cozy cream fleece trim along bottom edge
-    ctx.strokeStyle = '#f8efe2';
+    // Cozy fleece trim along bottom edge
+    ctx.strokeStyle = trim;
     ctx.lineWidth = 4.0;
     ctx.beginPath();
     ctx.moveTo(-46, 10);
     ctx.quadraticCurveTo(-5, 19, 34, 12);
     ctx.stroke();
-
     ctx.restore();
 
-    // Subtle chest strap buckle
+    // Chest strap + metallic buckle
     ctx.save();
     ctx.strokeStyle = '#f2e3cf';
     ctx.lineWidth = 2.6;
@@ -360,6 +453,231 @@
     ctx.moveTo(pose.withers.x + 8, pose.withers.y + 14);
     ctx.quadraticCurveTo(pose.chest.x + 2, pose.chest.y + 2, pose.chest.x - 4, pose.chest.y + 7);
     ctx.stroke();
+    ctx.fillStyle = gear.metal;
+    ctx.fillRect(pose.chest.x - 2, pose.chest.y + 1, 4.5, 4.5);
+    ctx.restore();
+  }
+
+  /**
+   * Sculpted Customizable Leather Saddle + Quilted Saddle Pad + Girth Strap + Swinging Stirrup Iron!
+   */
+  function drawSaddle(ctx, pose, config, time) {
+    const gear = getGearStyle(config);
+    const leather = gear.tackColor;
+    const leatherHi = shiftHex(leather, 16, -3, 2);
+    const leatherSh = shiftHex(leather, -16, 4, -3);
+    const padCol = gear.blanketColor;
+    const padTrim = gear.accentColor;
+
+    const cx = lerp(pose.withers.x, pose.backMid.x, 0.56);
+    const cy = lerp(pose.withers.y, pose.backMid.y, 0.62) + 4;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(pose.bodyPitch);
+
+    // 1. Quilted Saddle Pad underneath
+    ctx.fillStyle = padCol;
+    ctx.strokeStyle = padTrim;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-24, -4);
+    ctx.quadraticCurveTo(0, -1, 22, -8);
+    ctx.lineTo(24, 19);
+    ctx.quadraticCurveTo(0, 23, -25, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. Leather Girth / Cinch Strap wrapping cleanly under the belly
+    ctx.strokeStyle = leatherSh;
+    ctx.lineWidth = 5.2;
+    ctx.beginPath();
+    ctx.moveTo(6, 15);
+    ctx.quadraticCurveTo(9, 28, 7, 43);
+    ctx.stroke();
+    ctx.strokeStyle = leather;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(6, 15);
+    ctx.quadraticCurveTo(9, 28, 7, 43);
+    ctx.stroke();
+
+    // 3. Sculpted Leather Saddle Seat (Pommel -> Deep Seat -> Cantle) & Rounded Flap
+    const sadGrad = ctx.createLinearGradient(0, -14, 0, 24);
+    sadGrad.addColorStop(0, leatherHi);
+    sadGrad.addColorStop(0.55, leather);
+    sadGrad.addColorStop(1, leatherSh);
+
+    // Saddle flap
+    ctx.fillStyle = sadGrad;
+    ctx.strokeStyle = hexAlpha(leatherSh, 0.75);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-17, -4);
+    ctx.quadraticCurveTo(-2, 1, 16, -7);
+    ctx.quadraticCurveTo(22, 6, 16, 21);
+    ctx.quadraticCurveTo(2, 27, -14, 19);
+    ctx.quadraticCurveTo(-21, 9, -17, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Raised Pommel & Cantle top silhouette
+    ctx.fillStyle = leatherHi;
+    ctx.beginPath();
+    ctx.moveTo(-20, -7); // cantle back
+    ctx.quadraticCurveTo(-12, -13, -6, -6); // curved cantle into seat
+    ctx.quadraticCurveTo(3, -1, 13, -10); // rising into pommel
+    ctx.quadraticCurveTo(18, -13, 20, -6);
+    ctx.quadraticCurveTo(4, 3, -18, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Knee roll stitched highlight
+    ctx.strokeStyle = hexAlpha(leatherHi, 0.5);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(8, 1);
+    ctx.quadraticCurveTo(14, 9, 10, 18);
+    ctx.stroke();
+
+    // 4. Stirrup Leather & Gleaming Metallic Stirrup Iron (sways subtly with stride!)
+    const stirrupSway = Math.sin(time * (2.5 + pose.gaitValue * 6.5)) * (0.08 + pose.gaitValue * 0.25) - pose.gaitValue * 0.18;
+    ctx.save();
+    ctx.translate(4, 4);
+    ctx.rotate(stirrupSway);
+    ctx.strokeStyle = leatherSh;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 23);
+    ctx.stroke();
+
+    // Metallic Stirrup D-ring iron
+    ctx.strokeStyle = gear.metal;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-4.8, 30);
+    ctx.lineTo(4.8, 30);
+    ctx.quadraticCurveTo(5.6, 23, 0, 22);
+    ctx.quadraticCurveTo(-5.6, 23, -4.8, 30);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  /**
+   * Realistic 3D-Projected Leather Bridle, Browband Jewel, Bit Ring & Draped Reins!
+   */
+  function drawBridle(ctx, pose, proj, config, time) {
+    const gear = getGearStyle(config);
+    const leather = gear.tackColor;
+    const leatherHi = shiftHex(leather, 14, -2, 0);
+    const leatherSh = shiftHex(leather, -14, 3, 0);
+
+    const pCrownNear = proj(-1.2, -5.8, 5.4);
+    const pCrownFar = proj(-1.2, -5.8, -5.4);
+    const pBrowMid = proj(4.8, -6.5, 0);
+    const pBrowNear = proj(4.5, -5.0, 6.4);
+    const pBrowFar = proj(4.5, -5.0, -6.4);
+    const pNoseTop = proj(25.2, -4.5, 0);
+    const pNoseNear = proj(25.5, 0.5, 5.0);
+    const pNoseFar = proj(25.5, 0.5, -5.0);
+    const pNoseBot = proj(24.8, 6.2, 1.0);
+    const pBitNear = proj(30.0, 4.4, 4.8);
+    const pThroatLatch = proj(1.0, 9.2, 6.2);
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Draped leather reins curving naturally from bit back toward withers!
+    const reinTargetX = pose.withers.x + 6;
+    const reinTargetY = pose.withers.y + 4;
+    const sag = 18 - pose.gaitValue * 6 + Math.sin(time * (2.5 + pose.gaitValue * 5.5)) * 2.2;
+    const reinCtrlX = lerp(pBitNear.x, reinTargetX, 0.48) + 2;
+    const reinCtrlY = lerp(pBitNear.y, reinTargetY, 0.55) + sag;
+
+    ctx.strokeStyle = leatherSh;
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(pBitNear.x, pBitNear.y);
+    ctx.quadraticCurveTo(reinCtrlX, reinCtrlY, reinTargetX, reinTargetY);
+    ctx.stroke();
+
+    ctx.strokeStyle = leather;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pBitNear.x, pBitNear.y);
+    ctx.quadraticCurveTo(reinCtrlX, reinCtrlY - 0.5, reinTargetX, reinTargetY);
+    ctx.stroke();
+
+    // Far cheekpiece & noseband edge
+    ctx.strokeStyle = leatherSh;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(pCrownFar.x, pCrownFar.y);
+    ctx.lineTo(pBrowFar.x, pBrowFar.y);
+    ctx.lineTo(pNoseFar.x, pNoseFar.y);
+    ctx.stroke();
+
+    // Browband across forehead
+    ctx.strokeStyle = leather;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(pBrowFar.x, pBrowFar.y);
+    ctx.quadraticCurveTo(pBrowMid.x, pBrowMid.y, pBrowNear.x, pBrowNear.y);
+    ctx.stroke();
+
+    // Sparkling centered jewel accent on browband!
+    ctx.fillStyle = gear.accentColor;
+    ctx.strokeStyle = gear.metal;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.arc(pBrowMid.x, pBrowMid.y, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cavesson noseband wrapping around muzzle bridge
+    ctx.strokeStyle = leather;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(pNoseFar.x, pNoseFar.y);
+    ctx.quadraticCurveTo(pNoseTop.x, pNoseTop.y, pNoseNear.x, pNoseNear.y);
+    ctx.lineTo(pNoseBot.x, pNoseBot.y);
+    ctx.stroke();
+
+    // Near cheekpiece & throatlatch strap
+    ctx.strokeStyle = leather;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(pCrownNear.x, pCrownNear.y);
+    ctx.lineTo(pBrowNear.x, pBrowNear.y);
+    ctx.lineTo(pBitNear.x, pBitNear.y);
+    ctx.moveTo(pCrownNear.x, pCrownNear.y);
+    ctx.lineTo(pThroatLatch.x, pThroatLatch.y);
+    ctx.stroke();
+
+    // Subtle leather sheen highlight
+    ctx.strokeStyle = hexAlpha(leatherHi, 0.55);
+    ctx.lineWidth = 0.95;
+    ctx.beginPath();
+    ctx.moveTo(pBrowNear.x, pBrowNear.y);
+    ctx.lineTo(pBitNear.x, pBitNear.y);
+    ctx.stroke();
+
+    // Gleaming metallic Bit Ring & cheek buckle
+    ctx.strokeStyle = gear.metal;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(pBitNear.x, pBitNear.y, 3.1, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = gear.metal;
+    ctx.fillRect(pBrowNear.x - 1.5, lerp(pBrowNear.y, pBitNear.y, 0.42) - 1.5, 3.0, 3.0);
+
     ctx.restore();
   }
 
@@ -413,7 +731,7 @@
     ctx.restore();
   }
 
-  function drawTail(ctx, pose, palette, time, seed, isRainbow, hasRibbons) {
+  function drawTail(ctx, pose, palette, time, seed, isRainbow, hasRibbons, ribbonColor) {
     const dock = pose.dock;
     const g = pose.gaitValue;
     const lift = pose.tailLift;
@@ -471,9 +789,9 @@
     ctx.bezierCurveTo(archX - 1, archY - 2, midX - 2, midY - 2, lerp(midX, tipX, 0.78), lerp(midY, tipY, 0.78));
     ctx.stroke();
 
-    // Cute satin ribbon bow at tail dock!
+    // Cute customizable satin ribbon bow at tail dock!
     if (hasRibbons) {
-      drawSatinBow(ctx, sx - 4, sy + 1, 0.9, '#f287a4', time);
+      drawSatinBow(ctx, sx - 4, sy + 1, 0.9, ribbonColor || '#f287a4', time);
     }
 
     ctx.restore();
@@ -605,7 +923,7 @@
     ctx.restore();
   }
 
-  function drawNeckAndMane(ctx, pose, palette, time, seed, isRainbow, hasRibbons) {
+  function drawNeckAndMane(ctx, pose, palette, time, seed, isRainbow, hasRibbons, ribbonColor) {
     const { withers, chest, poll, neckCrestCtrl, neckThroatCtrl, throatBase } = pose;
     const g = pose.gaitValue;
 
@@ -641,26 +959,32 @@
 
     if (hasRibbons) {
       const midCrest = evalQuadBezier(withers, neckCrestCtrl, poll, 0.62);
-      drawSatinBow(ctx, midCrest.x - 5, midCrest.y + 3, 0.72, '#f287a4', time + 1.2);
+      drawSatinBow(ctx, midCrest.x - 5, midCrest.y + 3, 0.72, ribbonColor || '#f287a4', time + 1.2);
     }
 
     ctx.restore();
   }
 
   /**
-   * Iconic "The Long Drive" giant bulging glossy eyeballs that stare right at the cursor!
+   * Customizable "The Long Drive" giant bulging glossy eyeballs!
+   * Supports Size (Normal/Huge/MEGA), Style (Classic / Bloodshot / Hearts / Googly), & Custom Pupil Color!
    */
-  function drawLongDriveEyeball(ctx, x, y, radius, lookDirX, lookDirY) {
+  function drawLongDriveEyeball(ctx, x, y, baseRadius, lookDirX, lookDirY, bigCfg, time, eyeIndex) {
+    const cfg = bigCfg || { size: 1.05, style: 'classic', pupilColor: '#111011' };
+    const radius = baseRadius * (cfg.size || 1.05);
+    const style = cfg.style || 'classic';
+    const pupilHex = cfg.pupilColor || '#111011';
+
     ctx.save();
     ctx.translate(x, y);
 
-    // Slight dark eye-socket contact rim behind huge protruding sphere
+    // Slight dark socket contact rim
     ctx.fillStyle = 'rgba(30, 14, 12, 0.38)';
     ctx.beginPath();
-    ctx.arc(0, 0.8, radius + 1.2, 0, Math.PI * 2);
+    ctx.arc(0, 0.8, radius + 1.3, 0, Math.PI * 2);
     ctx.fill();
 
-    // Fleshy pinkish-white outer eyeball curvature (just like The Long Drive rearview mirror!)
+    // Fleshy pinkish-white outer eyeball curvature (The Long Drive signature look!)
     const scleraGrad = ctx.createRadialGradient(
       -radius * 0.12,
       -radius * 0.14,
@@ -670,40 +994,104 @@
       radius
     );
     scleraGrad.addColorStop(0.0, '#fffaf6');
-    scleraGrad.addColorStop(0.58, '#f5e2de');
-    scleraGrad.addColorStop(0.84, '#d9a9a7');
-    scleraGrad.addColorStop(1.0, '#a67676');
+    scleraGrad.addColorStop(0.58, style === 'bloodshot' ? '#fce8e8' : '#f5e2de');
+    scleraGrad.addColorStop(0.84, style === 'bloodshot' ? '#e39696' : '#d9a9a7');
+    scleraGrad.addColorStop(1.0, style === 'bloodshot' ? '#b05656' : '#a67676');
 
     ctx.fillStyle = scleraGrad;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
 
-    // Huge staring glossy dark pupil/iris tracking the cursor!
-    const maxShift = radius * 0.26;
-    const px = clamp(lookDirX || 0, -1, 1) * maxShift;
-    const py = clamp(lookDirY || 0, -1, 1) * maxShift;
+    // Comic bloodshot veins radiating inward from the outer edge!
+    if (style === 'bloodshot') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 0.5, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(205, 42, 48, 0.72)';
+      ctx.lineWidth = Math.max(0.8, radius * 0.085);
+      for (let v = 0; v < 7; v++) {
+        const ang = v * 0.92 + (eyeIndex || 0) * 0.5;
+        const rOut = radius * 1.02;
+        const rMid = radius * 0.72;
+        const rIn = radius * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * rOut, Math.sin(ang) * rOut);
+        ctx.quadraticCurveTo(
+          Math.cos(ang + 0.18) * rMid,
+          Math.sin(ang + 0.18) * rMid,
+          Math.cos(ang - 0.08) * rIn,
+          Math.sin(ang - 0.08) * rIn
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Pupil position (Googly style wobbles independently for maximum comedy!)
+    const maxShift = radius * 0.28;
+    let px = clamp(lookDirX || 0, -1, 1) * maxShift;
+    let py = clamp(lookDirY || 0, -1, 1) * maxShift;
+    if (style === 'googly') {
+      const wobblePhase = (time || 0) * 7.5 + (eyeIndex || 0) * 2.4;
+      px = Math.sin(wobblePhase) * maxShift * 1.15 + (eyeIndex === 0 ? -1.4 : 1.4);
+      py = Math.cos(wobblePhase * 1.3) * maxShift * 1.15;
+    }
+
     const pupilR = radius * 0.56;
 
-    const pupilGrad = ctx.createRadialGradient(
-      px - pupilR * 0.15,
-      py - pupilR * 0.25,
-      pupilR * 0.1,
-      px,
-      py,
-      pupilR
-    );
-    pupilGrad.addColorStop(0.0, '#2a3330'); // subtle eerie sky/horizon reflection
-    pupilGrad.addColorStop(0.45, '#111011');
-    pupilGrad.addColorStop(0.88, '#080708');
-    pupilGrad.addColorStop(1.0, '#2c1f1e');
+    if (style === 'hearts') {
+      // Giant lovestruck heart-shaped pupils!
+      const heartCol = pupilHex === '#111011' ? '#ff4f86' : pupilHex;
+      const hs = pupilR * 1.28;
+      ctx.save();
+      ctx.translate(px, py + hs * 0.08);
+      ctx.fillStyle = heartCol;
+      ctx.beginPath();
+      ctx.moveTo(0, hs * 0.52);
+      ctx.bezierCurveTo(-hs * 0.98, -hs * 0.1, -hs * 0.62, -hs * 0.92, 0, -hs * 0.32);
+      ctx.bezierCurveTo(hs * 0.62, -hs * 0.92, hs * 0.98, -hs * 0.1, 0, hs * 0.52);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.beginPath();
+      ctx.arc(hs * 0.26, -hs * 0.36, radius * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
 
-    ctx.fillStyle = pupilGrad;
-    ctx.beginPath();
-    ctx.arc(px, py, pupilR, 0, Math.PI * 2);
-    ctx.fill();
+    // Standard / Custom-colored glossy iris & black pupil
+    const isClassicDark = pupilHex.toLowerCase() === '#111011';
+    if (isClassicDark) {
+      const pupilGrad = ctx.createRadialGradient(px - pupilR * 0.15, py - pupilR * 0.25, pupilR * 0.1, px, py, pupilR);
+      pupilGrad.addColorStop(0.0, '#2a3330');
+      pupilGrad.addColorStop(0.45, '#111011');
+      pupilGrad.addColorStop(0.88, '#080708');
+      pupilGrad.addColorStop(1.0, '#2c1f1e');
+      ctx.fillStyle = pupilGrad;
+      ctx.beginPath();
+      ctx.arc(px, py, pupilR, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Vivid custom iris ring + deep dark center pupil!
+      const irisGrad = ctx.createRadialGradient(px, py, pupilR * 0.2, px, py, pupilR);
+      irisGrad.addColorStop(0, shiftHex(pupilHex, 16, 4, 0));
+      irisGrad.addColorStop(0.75, pupilHex);
+      irisGrad.addColorStop(1, shiftHex(pupilHex, -22, 6, 0));
+      ctx.fillStyle = irisGrad;
+      ctx.beginPath();
+      ctx.arc(px, py, pupilR, 0, Math.PI * 2);
+      ctx.fill();
 
-    // Subtle desert-sky horizon reflection inside the huge pupil (true to reference image!)
+      ctx.fillStyle = '#0a0808';
+      ctx.beginPath();
+      ctx.arc(px, py, pupilR * 0.58, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle desert-sky horizon reflection inside the giant glossy pupil
     ctx.fillStyle = 'rgba(186, 212, 224, 0.24)';
     ctx.beginPath();
     ctx.ellipse(px, py - pupilR * 0.22, pupilR * 0.68, pupilR * 0.28, 0, 0, Math.PI * 2);
@@ -718,13 +1106,14 @@
     ctx.restore();
   }
 
-  function drawFlowerCrown(ctx, cx, cy, scale, angle) {
+  function drawFlowerCrown(ctx, cx, cy, scale, angle, accentColor) {
+    const primary = accentColor || '#ffb7cc';
+    const secondary = shiftHex(primary, 14, -8, 28);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle || 0);
     ctx.scale(scale, scale);
 
-    // Woven greenery leaves
     ctx.strokeStyle = '#4e8a48';
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
@@ -735,8 +1124,8 @@
 
     const blooms = [
       { x: -8, y: 0.5, c: '#fff8ec', center: '#f5c249', r: 3.1 },
-      { x: -2.5, y: -2.5, c: '#ffb7cc', center: '#fff0a6', r: 3.5 },
-      { x: 3.8, y: -2.0, c: '#d6c2ff', center: '#ffe388', r: 3.2 },
+      { x: -2.5, y: -2.5, c: primary, center: '#fff0a6', r: 3.5 },
+      { x: 3.8, y: -2.0, c: secondary, center: '#ffe388', r: 3.2 },
       { x: 9.0, y: 0.2, c: '#fff8ec', center: '#f5c249', r: 2.9 },
     ];
     for (let i = 0; i < blooms.length; i++) {
@@ -983,16 +1372,20 @@
       ctx.fill();
     }
 
-    // 5. Eyes (Normal realistic almond eyes OR THE LONG DRIVE GIANT BULGING EYEBALLS!!)
+    // 4b. Leather Bridle & Reins (drawn cleanly around the 3D head before giant meme eyes!)
+    if (config.accessories && config.accessories.bridle) {
+      drawBridle(ctx, pose, proj, config, time);
+    }
+
+    // 5. Eyes (Normal realistic almond eyes OR customizable THE LONG DRIVE GIANT EYEBALLS!!)
     const pEyeNear = proj(11.8, -0.6, 7.2);
     const pEyeFar = proj(11.8, -0.6, -7.2);
 
     if (config.longDriveEyes) {
       const ldx = horse.cursorLocalDirX || 0;
       const ldy = horse.cursorLocalDirY || 0;
-      // Draw BOTH giant bulging glossy eyeballs protruding prominently like The Long Drive!
-      drawLongDriveEyeball(ctx, pEyeFar.x + 3.5, pEyeFar.y - 1.0, 9.2, ldx, ldy);
-      drawLongDriveEyeball(ctx, pEyeNear.x - 1.5, pEyeNear.y - 0.6, 10.6, ldx, ldy);
+      drawLongDriveEyeball(ctx, pEyeFar.x + 3.5, pEyeFar.y - 1.0, 9.0, ldx, ldy, config.bigEyesConfig, time, 0);
+      drawLongDriveEyeball(ctx, pEyeNear.x - 1.5, pEyeNear.y - 0.6, 10.4, ldx, ldy, config.bigEyesConfig, time, 1);
     } else {
       if (sy > 0.48) {
         const farEyeVis = clamp((sy - 0.48) / 0.28, 0, 1);
@@ -1015,7 +1408,8 @@
     // 9. Cozy Flower Crown accessory!
     if (config.accessories && config.accessories.flowerCrown) {
       const pCrown = proj(-0.5, -7.5, 0.8);
-      drawFlowerCrown(ctx, pCrown.x, pCrown.y, 0.95, headPitch - 1.15);
+      const gear = getGearStyle(config);
+      drawFlowerCrown(ctx, pCrown.x, pCrown.y, 0.95, headPitch - 1.15, gear.accentColor);
     }
 
     ctx.restore();
@@ -1311,9 +1705,10 @@
     ctx.closePath();
     ctx.fill();
 
-    // Optional Cozy Blanket on the cursed hedgehog!
+    // Optional Cozy Blanket & Miniature Saddle on the cursed hedgehog!
+    const gear = getGearStyle(config);
     if (config.accessories && config.accessories.blanket) {
-      ctx.fillStyle = '#a84757';
+      ctx.fillStyle = gear.blanketColor;
       ctx.beginPath();
       ctx.ellipse(-10, -2, 26, 18, -0.1, Math.PI * 1.05, Math.PI * 1.98);
       ctx.lineTo(14, 14);
@@ -1325,6 +1720,25 @@
       ctx.beginPath();
       ctx.moveTo(-34, 10);
       ctx.quadraticCurveTo(-10, 20, 14, 14);
+      ctx.stroke();
+    }
+    if (config.accessories && config.accessories.saddle) {
+      ctx.fillStyle = gear.tackColor;
+      ctx.beginPath();
+      ctx.ellipse(-6, -12, 16, 11, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = gear.metal;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-9, 1, 6, 6);
+    }
+    if (config.accessories && config.accessories.bridle) {
+      ctx.strokeStyle = gear.tackColor;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(46, -10 + snoutDrop * 0.3);
+      ctx.lineTo(44, 11 + snoutDrop * 0.38);
+      ctx.moveTo(22, -16);
+      ctx.lineTo(46, 6 + snoutDrop * 0.35);
       ctx.stroke();
     }
 
@@ -1377,8 +1791,8 @@
     const ldy = horse.cursorLocalDirY || 0;
     const eyeY = -5 + snoutDrop * 0.2;
     if (config.longDriveEyes) {
-      drawLongDriveEyeball(ctx, 43, eyeY - 2, 9.6, ldx, ldy);
-      drawLongDriveEyeball(ctx, 29, eyeY - 1, 10.8, ldx, ldy);
+      drawLongDriveEyeball(ctx, 43, eyeY - 2, 9.4, ldx, ldy, config.bigEyesConfig, time, 0);
+      drawLongDriveEyeball(ctx, 29, eyeY - 1, 10.6, ldx, ldy, config.bigEyesConfig, time, 1);
     } else if (pose.happySquint > 0.55 || horse.isKissing) {
       ctx.strokeStyle = '#1b1411';
       ctx.lineWidth = 2.0;
@@ -1413,10 +1827,10 @@
     }
 
     if (config.accessories && config.accessories.flowerCrown) {
-      drawFlowerCrown(ctx, 21, -21, 0.95, 0.15);
+      drawFlowerCrown(ctx, 21, -21, 0.95, 0.15, gear.accentColor);
     }
     if (config.accessories && config.accessories.ribbons) {
-      drawSatinBow(ctx, -38, 2, 0.85, '#f287a4', time);
+      drawSatinBow(ctx, -38, 2, 0.85, gear.accentColor, time);
     }
 
     ctx.restore();
@@ -1481,8 +1895,9 @@
     ctx.bezierCurveTo(-56, -12 + tailWag, -60, 4 + tailWag, -49, 2 + tailWag * 0.6);
     ctx.bezierCurveTo(-44, 0, -49, -11 + tailWag, -61, -6 + tailWag);
     ctx.stroke();
+    const gear = getGearStyle(config);
     if (config.accessories && config.accessories.ribbons) {
-      drawSatinBow(ctx, -45, -5, 0.8, '#e85d88', time);
+      drawSatinBow(ctx, -45, -5, 0.8, gear.accentColor, time);
     }
     ctx.restore();
 
@@ -1496,9 +1911,9 @@
     ctx.ellipse(-2, 0, 44, 32, -0.02, 0, Math.PI * 2);
     ctx.fill();
 
-    // Optional Cozy Blanket on the cursed pig!
+    // Optional Cozy Blanket & Miniature Saddle on the cursed pig!
     if (config.accessories && config.accessories.blanket) {
-      ctx.fillStyle = '#a84757';
+      ctx.fillStyle = gear.blanketColor;
       ctx.beginPath();
       ctx.moveTo(-30, -26);
       ctx.quadraticCurveTo(0, -32, 26, -24);
@@ -1512,6 +1927,15 @@
       ctx.moveTo(-32, 12);
       ctx.quadraticCurveTo(-2, 20, 28, 12);
       ctx.stroke();
+    }
+    if (config.accessories && config.accessories.saddle) {
+      ctx.fillStyle = gear.tackColor;
+      ctx.beginPath();
+      ctx.ellipse(-2, -16, 18, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = gear.metal;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-5, 0, 6.5, 6.5);
     }
 
     // 3. Big Round Chubby Pig Head
@@ -1585,12 +2009,23 @@
       ctx.fill();
     }
 
+    if (config.accessories && config.accessories.bridle) {
+      ctx.strokeStyle = gear.tackColor;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(hx + 14, hy - 14);
+      ctx.lineTo(hx + 16, hy + 14);
+      ctx.moveTo(hx - 10, hy - 10);
+      ctx.lineTo(hx + 16, hy + 6);
+      ctx.stroke();
+    }
+
     // 5. Hilarious Cursed Pig Eyes (or FULL Long Drive Giant Bulging Eyeballs!)
     const ldx = horse.cursorLocalDirX || 0;
     const ldy = horse.cursorLocalDirY || 0;
     if (config.longDriveEyes) {
-      drawLongDriveEyeball(ctx, hx + 11, hy - 6, 9.6, ldx, ldy);
-      drawLongDriveEyeball(ctx, hx - 3, hy - 5, 11.0, ldx, ldy);
+      drawLongDriveEyeball(ctx, hx + 11, hy - 6, 9.4, ldx, ldy, config.bigEyesConfig, time, 0);
+      drawLongDriveEyeball(ctx, hx - 3, hy - 5, 10.8, ldx, ldy, config.bigEyesConfig, time, 1);
     } else if (pose.happySquint > 0.55 || horse.isKissing) {
       ctx.strokeStyle = '#29151a';
       ctx.lineWidth = 2.0;
@@ -1625,7 +2060,7 @@
     }
 
     if (config.accessories && config.accessories.flowerCrown) {
-      drawFlowerCrown(ctx, hx - 1, hy - 20, 1.05, 0.08);
+      drawFlowerCrown(ctx, hx - 1, hy - 20, 1.05, 0.08, gear.accentColor);
     }
 
     ctx.restore();
@@ -1695,9 +2130,10 @@
       return;
     }
 
-    // ---- Realistic Procedural Horse (with optional Unicorn / Pegasus / Rainbow / Accessories / Long Drive Eyes) ----
+    // ---- Realistic Procedural Horse (with optional Unicorn / Pegasus / Rainbow / Tack / Accessories / Big Eyes) ----
     const isRainbow = secret === 'rainbow';
     const hasRibbons = !!(config.accessories && config.accessories.ribbons);
+    const gear = getGearStyle(config);
 
     // Far Pegasus wing behind torso
     if (secret === 'pegasus') {
@@ -1707,7 +2143,7 @@
     drawHorseLeg(ctx, pose.legs.farHind, pose, palette, config, true);
     drawHorseLeg(ctx, pose.legs.farFront, pose, palette, config, true);
 
-    drawTail(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons);
+    drawTail(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons, gear.accentColor);
 
     const bodyGrad = makeTorsoGradient(ctx, pose, palette, false);
     traceTorsoPath(ctx, pose);
@@ -1733,7 +2169,7 @@
     ctx.fillRect(-78, -80, 152, 48);
     ctx.restore();
 
-    // Cozy Knit Blanket draped over torso!
+    // Cozy Customizable Blanket draped over torso!
     if (config.accessories && config.accessories.blanket) {
       drawCozyBlanket(ctx, pose, config);
     }
@@ -1741,12 +2177,17 @@
     drawHorseLeg(ctx, pose.legs.nearHind, pose, palette, config, false);
     drawHorseLeg(ctx, pose.legs.nearFront, pose, palette, config, false);
 
+    // Sculpted Customizable Leather Saddle + Pad + Girth + Stirrup!
+    if (config.accessories && config.accessories.saddle) {
+      drawSaddle(ctx, pose, config, time);
+    }
+
     // Near Pegasus wing cleanly emerging behind near shoulder!
     if (secret === 'pegasus') {
       drawPegasusWing(ctx, pose, palette, time, false);
     }
 
-    drawNeckAndMane(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons);
+    drawNeckAndMane(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons, gear.accentColor);
     drawExpressiveHead(ctx, horse, pose, palette, config, time, secret);
 
     ctx.restore();

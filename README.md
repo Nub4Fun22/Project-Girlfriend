@@ -1,4 +1,4 @@
-# 🐴 Project-Girlfriend — Cozy Pasture (v0.3 Beta)
+# 🐴 Project-Girlfriend — Cozy Pasture (v0.4)
 
 A special interactive desktop wallpaper surprise made for my girlfriend for December 28th! :D
 
@@ -23,9 +23,10 @@ Designed to work directly with **Lively Wallpaper** (and **Wallpaper Engine**), 
   * **Race** (synchronized side-by-side gallop neck-and-neck across the screen)
 * **Custom Herd (1–5 Horses):** Add or remove up to 5 horses, **rename each horse** (via typing, randomizer, or one-click name ideas), and customize **Coat**, **Mane**, **Tail**, **Hooves**, **Eyes**, **Face Markings** (Star, Stripe, Blaze, Snip), **Leg Markings** (Coronets, Socks, Stockings), **Coat Patterns** (Solid, Dapples, Pinto, Appaloosa), and **Size** — using curated realistic/fantasy presets or a click-friendly inline color picker.
 * **Cozy Scenery & Moods:** Switch between **Sunny Meadow**, **Golden Hour**, **Starry Night** (with fireflies), **Cozy Winter** (gentle snowfall), and **Pastel Blossom**, or customize the sky, horizon, and meadow colors freely.
-* **Cozy Accessories, Bond & Golden Carrots:** Dress horses with optional **Flower Crowns**, **Cozy Blankets**, **Mane/Tail Ribbons**, or silly cursor-tracking **Big Eyes**; build each horse's **Bond** (`♥`) by petting and feeding treats, and watch for rare shimmering **Golden Carrots**.
+* **Customizable Horse Equipment, Accessories & Big Eyes:** Equip realistic **Saddles** (with quilted pad, girth & swinging stirrup), **Bridles & Reins**, **Polo Leg Wraps**, **Cozy Blankets** (`Plaid`, `Solid`, `Hearts`, `Stars`), **Flower Crowns**, and **Mane/Tail Ribbons** — with customizable **Leather**, **Fabric**, **Accent** colors and **Gold/Silver** hardware. Also customize the hilarious cursor-tracking **Big Eyes** meme mode (**Normal / Huge / MEGA**, **Classic / Bloodshot / Hearts / Googly**, and custom **Pupil/Iris** color!).
+* **Bond & Golden Carrots:** Build each horse's **Bond** (`♥`) by petting and feeding treats, and watch for rare shimmering **Golden Carrots**.
 * **Interactive Meadow & Wildlife:** Click the **Apple Tree** to shake ripe apples onto the grass, enjoy all **6 cozy moods** (including **Cozy Rain** with after-rain **rainbows**), enable **Real Clock Sky** (live time-of-day sync), and watch for meadow **butterflies landing on noses**, fence **songbirds**, and distant **bird flocks**.
-* **Hidden Name Secrets:** Try naming horses special words (including `Unicorn`, `Pegasus`, `Rainbow`, and personal surprises!) to unlock hidden visuals and interactions.
+* **Hidden Name Secrets & Romantic Fireworks:** Try naming horses special words (including `Unicorn`, `Pegasus`, `Rainbow`, and personal surprises!) to unlock hidden visuals, romantic sky lanterns, glowing calligraphy, and heart-shaped fireworks!
 * **Built-In Quick Guide (`?`):** Tap the **`?`** button on the bottom-right toolbar anytime to open an in-wallpaper guide explaining horse controls, pairing, treats, and customization.
 * **Auto-Save & Wallpaper-Friendly:** Automatically saves your custom herd and scene locally, and pauses rendering when hidden or when fullscreen apps/games run.
 

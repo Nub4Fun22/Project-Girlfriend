@@ -561,6 +561,49 @@ html, body {
   background: rgba(255, 148, 110, 0.22);
 }
 
+/* Sub-cards for Gear & Big Eyes Customization */
+.sub-card {
+  margin-top: 4px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 245, 232, 0.045);
+  border: 1px solid rgba(255, 245, 232, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sub-card-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffe3c2;
+  letter-spacing: 0.03em;
+}
+
+.sub-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sub-row-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sub-row-inline .color-slot {
+  flex: 1;
+}
+
+.sub-mini-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
 /* Coat Presets */
 .preset-grid {
   display: grid;

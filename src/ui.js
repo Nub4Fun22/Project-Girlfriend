@@ -77,10 +77,23 @@
         patternChips: document.getElementById('pattern-chips'),
         sizeChips: document.getElementById('size-chips'),
 
+        btnAccSaddle: document.getElementById('btn-acc-saddle'),
+        btnAccBridle: document.getElementById('btn-acc-bridle'),
+        btnAccWraps: document.getElementById('btn-acc-wraps'),
         btnAccCrown: document.getElementById('btn-acc-crown'),
         btnAccBlanket: document.getElementById('btn-acc-blanket'),
         btnAccRibbons: document.getElementById('btn-acc-ribbons'),
+        gearCustomCard: document.getElementById('gear-custom-card'),
+        gearPickerSlot: document.getElementById('gear-picker-slot'),
+        blanketPatternChips: document.getElementById('blanket-pattern-chips'),
+        gearMetalChips: document.getElementById('gear-metal-chips'),
+
         btnLongDriveEyes: document.getElementById('btn-long-drive-eyes'),
+        bigEyesCustomCard: document.getElementById('bigeyes-custom-card'),
+        bigEyesSizeChips: document.getElementById('bigeyes-size-chips'),
+        bigEyesStyleChips: document.getElementById('bigeyes-style-chips'),
+        btnResetBigEyesColor: document.getElementById('btn-reset-bigeyes-color'),
+        bigEyesPickerSlot: document.getElementById('bigeyes-picker-slot'),
 
         themeGrid: document.getElementById('theme-grid'),
         btnResetSceneColors: document.getElementById('btn-reset-scene-colors'),
@@ -403,22 +416,124 @@
       this._bindChipGroup(this.el.patternChips, 'pattern');
       this._bindChipGroup(this.el.sizeChips, 'size', true);
 
-      // Accessories & Long Drive Eyes meme toggle
+      // Equipment, Accessories & Customizable Gear + Customizable Big Eyes
       const toggleAcc = (key) => {
         const cfg = this.getEditingHorseConfig();
         if (!cfg) return;
-        cfg.accessories = cfg.accessories || { flowerCrown: false, blanket: false, ribbons: false };
+        cfg.accessories = Object.assign(
+          { flowerCrown: false, blanket: false, ribbons: false, saddle: false, bridle: false, legWraps: false },
+          cfg.accessories || {}
+        );
         cfg.accessories[key] = !cfg.accessories[key];
         this.app.onStateChanged();
         this.refreshHerdPanel();
       };
+      this.el.btnAccSaddle.addEventListener('click', () => toggleAcc('saddle'));
+      this.el.btnAccBridle.addEventListener('click', () => toggleAcc('bridle'));
+      this.el.btnAccWraps.addEventListener('click', () => toggleAcc('legWraps'));
       this.el.btnAccCrown.addEventListener('click', () => toggleAcc('flowerCrown'));
       this.el.btnAccBlanket.addEventListener('click', () => toggleAcc('blanket'));
       this.el.btnAccRibbons.addEventListener('click', () => toggleAcc('ribbons'));
+
+      // Gear Color Pickers (Leather / Fabric / Accent)
+      document.querySelectorAll('[data-gear-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cfg = this.getEditingHorseConfig();
+          if (!cfg) return;
+          cfg.gearStyle = Object.assign(
+            { tackColor: '#5c341d', blanketColor: '#a84757', accentColor: '#f287a4', blanketPattern: 'plaid', metal: 'gold' },
+            cfg.gearStyle || {}
+          );
+          const key = btn.dataset.gearColor;
+          const labels = {
+            tackColor: 'Leather Tack Color',
+            blanketColor: 'Blanket / Pad / Wrap Color',
+            accentColor: 'Ribbons & Crown Color',
+          };
+          this.openColorPicker({ kind: 'gear', key }, labels[key] || key, cfg.gearStyle[key]);
+          this.refreshHerdPanel();
+        });
+      });
+
+      this.el.blanketPatternChips.querySelectorAll('.chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const cfg = this.getEditingHorseConfig();
+          if (!cfg) return;
+          cfg.gearStyle = cfg.gearStyle || {};
+          cfg.gearStyle.blanketPattern = chip.dataset.value;
+          this.app.onStateChanged();
+          this.refreshHerdPanel();
+        });
+      });
+
+      this.el.gearMetalChips.querySelectorAll('.chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const cfg = this.getEditingHorseConfig();
+          if (!cfg) return;
+          cfg.gearStyle = cfg.gearStyle || {};
+          cfg.gearStyle.metal = chip.dataset.value;
+          this.app.onStateChanged();
+          this.refreshHerdPanel();
+        });
+      });
+
+      // Big Eyes Toggle + Size / Style / Custom Pupil Color!
       this.el.btnLongDriveEyes.addEventListener('click', () => {
         const cfg = this.getEditingHorseConfig();
         if (!cfg) return;
         cfg.longDriveEyes = !cfg.longDriveEyes;
+        cfg.bigEyesConfig = Object.assign(
+          { size: 1.05, style: 'classic', pupilColor: '#111011' },
+          cfg.bigEyesConfig || {}
+        );
+        if (!cfg.longDriveEyes && this.pickerContext && this.pickerContext.kind === 'bigeyes') {
+          this.closeColorPicker();
+        }
+        this.app.onStateChanged();
+        this.refreshHerdPanel();
+      });
+
+      this.el.bigEyesSizeChips.querySelectorAll('.chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const cfg = this.getEditingHorseConfig();
+          if (!cfg) return;
+          cfg.bigEyesConfig = Object.assign({ size: 1.05, style: 'classic', pupilColor: '#111011' }, cfg.bigEyesConfig || {});
+          cfg.bigEyesConfig.size = parseFloat(chip.dataset.value);
+          this.app.onStateChanged();
+          this.refreshHerdPanel();
+        });
+      });
+
+      this.el.bigEyesStyleChips.querySelectorAll('.chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const cfg = this.getEditingHorseConfig();
+          if (!cfg) return;
+          cfg.bigEyesConfig = Object.assign({ size: 1.05, style: 'classic', pupilColor: '#111011' }, cfg.bigEyesConfig || {});
+          cfg.bigEyesConfig.style = chip.dataset.value;
+          this.app.onStateChanged();
+          this.refreshHerdPanel();
+        });
+      });
+
+      document.querySelectorAll('[data-bigeyes-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cfg = this.getEditingHorseConfig();
+          if (!cfg) return;
+          cfg.bigEyesConfig = Object.assign({ size: 1.05, style: 'classic', pupilColor: '#111011' }, cfg.bigEyesConfig || {});
+          const key = btn.dataset.bigeyesColor;
+          this.openColorPicker({ kind: 'bigeyes', key }, 'Big Eyes Pupil / Iris', cfg.bigEyesConfig[key]);
+          this.refreshHerdPanel();
+        });
+      });
+
+      this.el.btnResetBigEyesColor.addEventListener('click', () => {
+        const cfg = this.getEditingHorseConfig();
+        if (!cfg) return;
+        cfg.bigEyesConfig = Object.assign({ size: 1.05, style: 'classic', pupilColor: '#111011' }, cfg.bigEyesConfig || {});
+        cfg.bigEyesConfig.pupilColor = '#111011';
+        if (this.pickerContext && this.pickerContext.kind === 'bigeyes') {
+          this.closeColorPicker();
+        }
         this.app.onStateChanged();
         this.refreshHerdPanel();
       });
@@ -624,9 +739,13 @@
       this.pickerS = hsv.s;
       this.pickerV = hsv.v;
 
-      // Mount picker inside active panel
+      // Mount inline HSV picker right inside the active customization section
       if (context.kind === 'scene') {
         this.el.scenePickerSlot.appendChild(this.el.pickerPanel);
+      } else if (context.kind === 'gear') {
+        this.el.gearPickerSlot.appendChild(this.el.pickerPanel);
+      } else if (context.kind === 'bigeyes') {
+        this.el.bigEyesPickerSlot.appendChild(this.el.pickerPanel);
       } else {
         this.pickerHomeParent.insertBefore(this.el.pickerPanel, this.pickerHomeNext);
       }
@@ -685,6 +804,20 @@
         this.app.onStateChanged();
         this._refreshHorseDots(cfg);
         this._refreshHorseTabsOnly();
+      } else if (this.pickerContext.kind === 'gear') {
+        const cfg = this.getEditingHorseConfig();
+        if (!cfg) return;
+        cfg.gearStyle = cfg.gearStyle || {};
+        cfg.gearStyle[this.pickerContext.key] = hex;
+        this.app.onStateChanged();
+        this._refreshGearControls(cfg);
+      } else if (this.pickerContext.kind === 'bigeyes') {
+        const cfg = this.getEditingHorseConfig();
+        if (!cfg) return;
+        cfg.bigEyesConfig = cfg.bigEyesConfig || {};
+        cfg.bigEyesConfig[this.pickerContext.key] = hex;
+        this.app.onStateChanged();
+        this._refreshBigEyesControls(cfg);
       } else if (this.pickerContext.kind === 'scene') {
         this.app.state.scenery.customColors[this.pickerContext.key] = hex;
         this.app.onStateChanged();
@@ -780,10 +913,53 @@
       this._markActiveChip(this.el.sizeChips, String(cfg.size || 1.0), true);
 
       const acc = cfg.accessories || {};
+      this.el.btnAccSaddle.classList.toggle('active', !!acc.saddle);
+      this.el.btnAccBridle.classList.toggle('active', !!acc.bridle);
+      this.el.btnAccWraps.classList.toggle('active', !!acc.legWraps);
       this.el.btnAccCrown.classList.toggle('active', !!acc.flowerCrown);
       this.el.btnAccBlanket.classList.toggle('active', !!acc.blanket);
       this.el.btnAccRibbons.classList.toggle('active', !!acc.ribbons);
       this.el.btnLongDriveEyes.classList.toggle('active', !!cfg.longDriveEyes);
+
+      this._refreshGearControls(cfg);
+      this._refreshBigEyesControls(cfg);
+    }
+
+    _refreshGearControls(cfg) {
+      const acc = cfg.accessories || {};
+      const anyGear = !!(acc.saddle || acc.bridle || acc.legWraps || acc.blanket || acc.flowerCrown || acc.ribbons);
+      this.el.gearCustomCard.classList.toggle('hidden', !anyGear);
+      if (!anyGear && this.pickerContext && this.pickerContext.kind === 'gear') {
+        this.closeColorPicker();
+      }
+      const gs = Object.assign(
+        { tackColor: '#5c341d', blanketColor: '#a84757', accentColor: '#f287a4', blanketPattern: 'plaid', metal: 'gold' },
+        cfg.gearStyle || {}
+      );
+      ['tackColor', 'blanketColor', 'accentColor'].forEach((k) => {
+        const dot = document.getElementById('dot-' + k);
+        if (dot) dot.style.background = gs[k];
+      });
+      document.querySelectorAll('[data-gear-color]').forEach((btn) => {
+        const isAct = this.pickerContext && this.pickerContext.kind === 'gear' && this.pickerContext.key === btn.dataset.gearColor;
+        btn.classList.toggle('active', !!isAct);
+      });
+      this._markActiveChip(this.el.blanketPatternChips, gs.blanketPattern);
+      this._markActiveChip(this.el.gearMetalChips, gs.metal);
+    }
+
+    _refreshBigEyesControls(cfg) {
+      const active = !!cfg.longDriveEyes;
+      this.el.bigEyesCustomCard.classList.toggle('hidden', !active);
+      const be = Object.assign({ size: 1.05, style: 'classic', pupilColor: '#111011' }, cfg.bigEyesConfig || {});
+      const dot = document.getElementById('dot-pupilColor');
+      if (dot) dot.style.background = be.pupilColor;
+      document.querySelectorAll('[data-bigeyes-color]').forEach((btn) => {
+        const isAct = this.pickerContext && this.pickerContext.kind === 'bigeyes' && this.pickerContext.key === btn.dataset.bigeyesColor;
+        btn.classList.toggle('active', !!isAct);
+      });
+      this._markActiveChip(this.el.bigEyesSizeChips, String(be.size), true);
+      this._markActiveChip(this.el.bigEyesStyleChips, be.style);
     }
 
     _markActiveChip(container, value, numeric) {

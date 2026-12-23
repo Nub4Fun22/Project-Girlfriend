@@ -989,7 +989,7 @@
           this.addBond(hr, 15);
           this.addBond(partner, 15);
           if (this.wildlife) {
-            this.wildlife.triggerLoveSkyMessage('I Love You');
+            this.wildlife.triggerLoveSkyMessage('I Love You', hr.config.name, partner.config.name);
           }
         }
         // Sweet continuous bursts of pink hearts & sparkles during the kiss!
