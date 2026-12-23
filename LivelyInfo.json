@@ -1,0 +1,14 @@
+{
+  "AppVersion": "0.1.0.0",
+  "Title": "Cozy Pasture - Interactive Horses",
+  "Thumbnail": "thumbnail.png",
+  "Preview": "thumbnail.png",
+  "Desc": "A cozy interactive meadow wallpaper featuring realistic animated horses you can guide, pet, feed treats, and customize.",
+  "Author": "Nub4Fun22",
+  "License": "MIT",
+  "Contact": "https://github.com/Nub4Fun22/Project-Girlfriend",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": null,
+  "IsAbsolutePath": false
+}

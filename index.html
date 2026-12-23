@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cozy Pasture — Interactive Horses</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="pasture-canvas"></canvas>
+
+  <!-- Docked bottom-center control bar for the selected horse (never runs away under your cursor!) -->
+  <div id="horse-action-pill" class="floating-pill hidden" role="toolbar" aria-label="Horse Controls">
+    <span class="pill-horse-dot" id="pill-horse-dot"></span>
+    <span class="pill-horse-label" id="pill-horse-label">Willow</span>
+    <div class="pill-divider"></div>
+    <button class="pill-btn" data-action="idle" title="Rest / Graze">Idle</button>
+    <button class="pill-btn" data-action="walk" title="Walk">Walk</button>
+    <button class="pill-btn" data-action="trot" title="Trot">Trot</button>
+    <button class="pill-btn" data-action="gallop" title="Gallop">Gallop</button>
+    <div class="pill-divider"></div>
+    <button class="pill-btn icon-only" data-action="flip" title="Turn Around">⇄</button>
+    <button class="pill-btn icon-only" data-action="pet" title="Pet Horse">♥</button>
+    <button class="pill-btn icon-only" data-action="style" title="Customize Horse">✦</button>
+    <button class="pill-btn icon-only subtle" data-action="close" title="Deselect">✕</button>
+  </div>
+
+  <!-- Active Treat banner hint -->
+  <div id="treat-bar" class="treat-bar hidden" role="toolbar" aria-label="Treat Selection">
+    <span class="treat-hint">Click meadow to drop, or hold near a horse</span>
+    <div class="treat-choices">
+      <button class="treat-chip active" data-treat="carrot">🥕 Carrot</button>
+      <button class="treat-chip" data-treat="apple">🍎 Apple</button>
+      <button class="treat-chip" data-treat="sugar">🍬 Sugar</button>
+    </div>
+    <button class="treat-done-btn" id="btn-treat-done">Done</button>
+  </div>
+
+  <!-- Cozy Bottom-Right Toolbar -->
+  <div id="hud-toolbar" class="hud-toolbar">
+    <div class="toolbar-buttons" id="toolbar-buttons">
+      <button class="hud-btn" id="btn-treat" title="Give a Treat">
+        <span class="hud-icon">🥕</span>
+        <span class="hud-label">Treat</span>
+      </button>
+      <button class="hud-btn" id="btn-herd" title="Herd &amp; Horse Colors">
+        <span class="hud-icon">🐴</span>
+        <span class="hud-label">Herd</span>
+      </button>
+      <button class="hud-btn" id="btn-scenery" title="Scenery &amp; Mood">
+        <span class="hud-icon">🌄</span>
+        <span class="hud-label">Scene</span>
+      </button>
+    </div>
+    <button class="hud-btn hud-collapse-btn" id="btn-collapse" title="Hide / Show Controls">
+      <span id="collapse-icon">›</span>
+    </button>
+  </div>
+
+  <!-- Slide-out Cozy Drawer (Herd / Scenery) -->
+  <aside id="hud-drawer" class="hud-drawer hidden" aria-label="Customization Panel">
+    <div class="drawer-header">
+      <h2 id="drawer-title">Herd &amp; Styling</h2>
+      <button class="drawer-close" id="btn-drawer-close" title="Close">✕</button>
+    </div>
+
+    <!-- HERD PANEL -->
+    <div id="panel-herd" class="drawer-body hidden">
+      <div class="section">
+        <div class="section-row">
+          <span class="section-label">Your Herd (<span id="herd-count-label">3</span> / 5)</span>
+          <div class="herd-count-actions">
+            <button class="mini-btn" id="btn-remove-horse" title="Remove Selected Horse">− Remove</button>
+            <button class="mini-btn accent" id="btn-add-horse" title="Add Horse">+ Add</button>
+          </div>
+        </div>
+        <div class="horse-tabs" id="horse-tabs"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-row">
+          <span class="section-label">Horse Name</span>
+          <button class="mini-btn" id="btn-toggle-name-ideas" title="Pick a cozy name with one click">Name Ideas</button>
+        </div>
+        <div class="name-input-row">
+          <input
+            type="text"
+            id="horse-name-input"
+            class="name-input"
+            maxlength="18"
+            placeholder="Enter horse name..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button class="mini-btn" id="btn-random-name" title="Random Cozy Name">🎲</button>
+        </div>
+        <div class="chip-row hidden" id="name-ideas-row"></div>
+      </div>
+
+      <div class="section">
+        <span class="section-label">Coat Presets</span>
+        <div class="preset-grid" id="coat-preset-grid"></div>
+      </div>
+
+      <div class="section">
+        <span class="section-label">Custom Colors</span>
+        <div class="color-row-grid" id="horse-color-buttons">
+          <button class="color-slot" data-color-key="coat">
+            <span class="color-dot" id="dot-coat"></span>
+            <span>Coat</span>
+          </button>
+          <button class="color-slot" data-color-key="mane">
+            <span class="color-dot" id="dot-mane"></span>
+            <span>Mane</span>
+          </button>
+          <button class="color-slot" data-color-key="tail">
+            <span class="color-dot" id="dot-tail"></span>
+            <span>Tail</span>
+          </button>
+          <button class="color-slot" data-color-key="hooves">
+            <span class="color-dot" id="dot-hooves"></span>
+            <span>Hooves</span>
+          </button>
+          <button class="color-slot" data-color-key="eyes">
+            <span class="color-dot" id="dot-eyes"></span>
+            <span>Eyes</span>
+          </button>
+          <button class="color-slot" data-color-key="markingColor">
+            <span class="color-dot" id="dot-markingColor"></span>
+            <span>Markings</span>
+          </button>
+        </div>
+        <div class="inline-toggle-row">
+          <button class="toggle-pill" id="btn-sync-tail">
+            <span class="toggle-check" id="check-sync-tail">✓</span>
+            Match Tail to Mane
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline click-friendly color picker (no native OS popups!) -->
+      <div class="color-picker-panel hidden" id="inline-color-picker">
+        <div class="picker-header">
+          <span id="picker-target-label">Pick Coat Color</span>
+          <button class="picker-close" id="btn-picker-close">Done</button>
+        </div>
+        <div class="picker-sv-wrap">
+          <canvas id="picker-sv-canvas" width="248" height="118"></canvas>
+          <div class="picker-sv-thumb" id="picker-sv-thumb"></div>
+        </div>
+        <div class="picker-hue-wrap">
+          <canvas id="picker-hue-canvas" width="248" height="16"></canvas>
+          <div class="picker-hue-thumb" id="picker-hue-thumb"></div>
+        </div>
+        <div class="picker-swatches" id="picker-swatches"></div>
+      </div>
+
+      <div class="section">
+        <span class="section-label">Face Marking</span>
+        <div class="chip-row" id="face-marking-chips">
+          <button class="chip" data-value="none">None</button>
+          <button class="chip" data-value="star">Star</button>
+          <button class="chip" data-value="stripe">Stripe</button>
+          <button class="chip" data-value="blaze">Blaze</button>
+          <button class="chip" data-value="snip">Snip</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <span class="section-label">Leg Markings</span>
+        <div class="chip-row" id="leg-marking-chips">
+          <button class="chip" data-value="none">None</button>
+          <button class="chip" data-value="coronets">Coronets</button>
+          <button class="chip" data-value="socks">Socks</button>
+          <button class="chip" data-value="stockings">Stockings</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <span class="section-label">Coat Pattern</span>
+        <div class="chip-row" id="pattern-chips">
+          <button class="chip" data-value="solid">Solid</button>
+          <button class="chip" data-value="dapples">Dapples</button>
+          <button class="chip" data-value="pinto">Pinto</button>
+          <button class="chip" data-value="appaloosa">Appaloosa</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <span class="section-label">Build &amp; Size</span>
+        <div class="chip-row" id="size-chips">
+          <button class="chip" data-value="0.88">Petite</button>
+          <button class="chip" data-value="1.0">Standard</button>
+          <button class="chip" data-value="1.1">Tall</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENERY PANEL -->
+    <div id="panel-scenery" class="drawer-body hidden">
+      <div class="section">
+        <span class="section-label">Atmosphere Themes</span>
+        <div class="theme-grid" id="theme-grid"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-row">
+          <span class="section-label">Custom Palette</span>
+          <button class="mini-btn" id="btn-reset-scene-colors">Reset</button>
+        </div>
+        <div class="color-row-grid three-col">
+          <button class="color-slot" data-scene-color="skyTop">
+            <span class="color-dot" id="dot-skyTop"></span>
+            <span>Sky Top</span>
+          </button>
+          <button class="color-slot" data-scene-color="skyBottom">
+            <span class="color-dot" id="dot-skyBottom"></span>
+            <span>Horizon</span>
+          </button>
+          <button class="color-slot" data-scene-color="grassNear">
+            <span class="color-dot" id="dot-grassNear"></span>
+            <span>Meadow</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Shared inline picker moves here when editing scene colors -->
+      <div id="scene-picker-slot"></div>
+
+      <div class="section">
+        <span class="section-label">Details</span>
+        <div class="toggle-stack">
+          <button class="toggle-pill" id="btn-toggle-particles">
+            <span class="toggle-check" id="check-particles">✓</span>
+            Ambient Particles
+          </button>
+          <button class="toggle-pill" id="btn-toggle-fence">
+            <span class="toggle-check" id="check-fence">✓</span>
+            Pasture Fence &amp; Trees
+          </button>
+          <button class="toggle-pill" id="btn-toggle-autonomy">
+            <span class="toggle-check" id="check-autonomy">✓</span>
+            Natural Herd Wandering
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Ordered classic scripts (works offline on file://, Lively Wallpaper & Wallpaper Engine) -->
+  <script src="src/utils.js"></script>
+  <script src="src/presets.js"></script>
+  <script src="src/particles.js"></script>
+  <script src="src/scenery.js"></script>
+  <script src="src/treats.js"></script>
+  <script src="src/horseKinematics.js"></script>
+  <script src="src/horseRenderer.js"></script>
+  <script src="src/herd.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

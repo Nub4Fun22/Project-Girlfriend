@@ -1,0 +1,17 @@
+{
+  "showHud": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show On-Screen Controls"
+  },
+  "ambientParticles": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Ambient Particles (Fireflies / Snow / Petals)"
+  },
+  "autonomousHerd": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Natural Herd Wandering & Grazing"
+  }
+}
