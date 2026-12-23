@@ -103,7 +103,7 @@
       drawTaperedSegment(ctx, fetlock.x, fetlock.y, 3.3, hoof.x - 1.4, hoof.y - 3.6, 3.1, coatBase);
     drawLegMarking(ctx, hock, fetlock, hoof, config.legMarking, markColor);
       if (config.accessories && config.accessories.legWraps) {
-        drawLegWrap(ctx, hock, fetlock, config, isFar);
+        drawLegWrap(ctx, hock, fetlock, config, isFar, true);
       }
     } else {
       const { shoulder, elbow, joint: knee, fetlock, hoof } = leg;
@@ -127,7 +127,7 @@
       drawTaperedSegment(ctx, fetlock.x, fetlock.y, 3.1, hoof.x - 1.4, hoof.y - 3.6, 3.0, coatBase);
       drawLegMarking(ctx, knee, fetlock, hoof, config.legMarking, markColor);
       if (config.accessories && config.accessories.legWraps) {
-        drawLegWrap(ctx, knee, fetlock, config, isFar);
+        drawLegWrap(ctx, knee, fetlock, config, isFar, false);
       }
     }
 
@@ -307,67 +307,86 @@
     ctx.restore();
   }
 
+  function metalHex(metalName) {
+    if (metalName === 'silver') return { hi: '#e2e9f2', mid: '#c4cedb', dark: '#838e9e' };
+    if (metalName === 'rosegold') return { hi: '#ffd4c7', mid: '#e8a496', dark: '#a8695e' };
+    return { hi: '#ffe494', mid: '#e6bf64', dark: '#a87d2c' };
+  }
+
   function getGearStyle(config) {
-    const g = (config && config.gearStyle) || {};
-    const metal = g.metal === 'silver' ? '#d8e0ea' : '#ecc566';
-    const metalDark = g.metal === 'silver' ? '#8c96a6' : '#a87d2c';
-    return {
-      tackColor: g.tackColor || '#5c341d',
-      blanketColor: g.blanketColor || '#a84757',
-      accentColor: g.accentColor || '#f287a4',
-      blanketPattern: g.blanketPattern || 'plaid',
-      metal,
-      metalDark,
-    };
+    return P.Presets.makeDefaultGearStyle(config && config.gearStyle);
   }
 
   /**
-   * Protective equestrian Polo Leg Wraps wrapped neatly around each cannon bone!
+   * Protective equestrian Leg Wraps (Polo Wraps OR Contoured Splint Boots, on All 4 / Front / Hind legs!).
    */
-  function drawLegWrap(ctx, upperJoint, fetlock, config, isFar) {
-    const gear = getGearStyle(config);
-    const wrapBase = isFar ? shiftHex(gear.blanketColor, -14, 2, 0) : gear.blanketColor;
+  function drawLegWrap(ctx, upperJoint, fetlock, config, isFar, isHind) {
+    const lw = getGearStyle(config).legWraps;
+    if (lw.legs === 'front' && isHind) return;
+    if (lw.legs === 'hind' && !isHind) return;
+
+    const wrapBase = isFar ? shiftHex(lw.color, -14, 2, 0) : lw.color;
     const wrapHi = shiftHex(wrapBase, 14, -4, 0);
-    const wrapTrim = isFar ? shiftHex(gear.accentColor, -14, 0, 0) : gear.accentColor;
+    const wrapTrim = isFar ? shiftHex(lw.trimColor, -14, 0, 0) : lw.trimColor;
 
-    const topX = lerp(upperJoint.x, fetlock.x, 0.22);
-    const topY = lerp(upperJoint.y, fetlock.y, 0.22);
-    const botX = lerp(upperJoint.x, fetlock.x, 0.84);
-    const botY = lerp(upperJoint.y, fetlock.y, 0.84);
+    const topX = lerp(upperJoint.x, fetlock.x, 0.2);
+    const topY = lerp(upperJoint.y, fetlock.y, 0.2);
+    const botX = lerp(upperJoint.x, fetlock.x, 0.85);
+    const botY = lerp(upperJoint.y, fetlock.y, 0.85);
 
-    drawTaperedSegment(ctx, topX, topY, 4.6, botX, botY, 3.9, wrapBase);
-
-    // Subtle polo wrap spiral seam lines & top Velcro accent band
     ctx.save();
-    ctx.strokeStyle = hexAlpha(wrapHi, 0.52);
-    ctx.lineWidth = 1.05;
-    for (let i = 1; i <= 3; i++) {
-      const t = i / 4;
-      const sx = lerp(topX, botX, t);
-      const sy = lerp(topY, botY, t);
+    if (lw.style === 'boots') {
+      drawTaperedSegment(ctx, topX, topY, 4.9, botX, botY, 4.3, wrapBase);
+      ctx.strokeStyle = hexAlpha(wrapHi, 0.55);
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(sx - 3.8, sy - 0.8);
-      ctx.lineTo(sx + 3.8, sy + 1.0);
+      ctx.moveTo(topX + 1.8, topY + 2);
+      ctx.lineTo(botX + 1.5, botY - 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = wrapTrim;
+      ctx.lineWidth = 2.1;
+      [0.25, 0.65].forEach((t) => {
+        const sx = lerp(topX, botX, t);
+        const sy = lerp(topY, botY, t);
+        ctx.beginPath();
+        ctx.moveTo(sx - 4.4, sy);
+        ctx.lineTo(sx + 4.4, sy);
+        ctx.stroke();
+      });
+    } else {
+      drawTaperedSegment(ctx, topX, topY, 4.6, botX, botY, 3.9, wrapBase);
+      ctx.strokeStyle = hexAlpha(wrapHi, 0.52);
+      ctx.lineWidth = 1.05;
+      for (let i = 1; i <= 3; i++) {
+        const t = i / 4;
+        const sx = lerp(topX, botX, t);
+        const sy = lerp(topY, botY, t);
+        ctx.beginPath();
+        ctx.moveTo(sx - 3.8, sy - 0.8);
+        ctx.lineTo(sx + 3.8, sy + 1.0);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = hexAlpha(wrapTrim, 0.9);
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(topX - 4.1, topY + 0.8);
+      ctx.lineTo(topX + 4.1, topY + 0.8);
       ctx.stroke();
     }
-    ctx.strokeStyle = hexAlpha(wrapTrim, 0.85);
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(topX - 4.1, topY + 0.8);
-    ctx.lineTo(topX + 4.1, topY + 0.8);
-    ctx.stroke();
     ctx.restore();
   }
 
   /**
-   * Cozy Customizable Horse Blanket (supports Plaid, Solid, Hearts, and Stars patterns + custom colors!).
+   * Cozy Customizable Horse Blanket (independent Main, Accent, Trim colors + 5 Patterns!).
    */
   function drawCozyBlanket(ctx, pose, config) {
-    const gear = getGearStyle(config);
-    const base = gear.blanketColor;
-    const trim = '#f8efe2';
-    const accent = gear.accentColor;
-    const pat = gear.blanketPattern;
+    const bk = getGearStyle(config).blanket;
+    const base = bk.color;
+    const accent = bk.accentColor;
+    const trim = bk.trimColor;
+    const pat = bk.pattern;
+    const met = metalHex(bk.metal);
 
     ctx.save();
     traceTorsoPath(ctx, pose);
@@ -392,7 +411,7 @@
     ctx.fill();
 
     if (pat === 'plaid') {
-      ctx.strokeStyle = 'rgba(255, 240, 218, 0.44)';
+      ctx.strokeStyle = hexAlpha(trim, 0.45);
       ctx.lineWidth = 2.2;
       for (let x = -34; x <= 26; x += 14) {
         ctx.beginPath();
@@ -400,7 +419,7 @@
         ctx.lineTo(x + 2, 16);
         ctx.stroke();
       }
-      ctx.strokeStyle = hexAlpha(accent, 0.52);
+      ctx.strokeStyle = hexAlpha(accent, 0.58);
       ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(-46, -6);
@@ -408,8 +427,17 @@
       ctx.moveTo(-46, 4);
       ctx.quadraticCurveTo(-4, 9, 34, 3);
       ctx.stroke();
+    } else if (pat === 'stripes') {
+      ctx.strokeStyle = hexAlpha(accent, 0.72);
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(-46, -12);
+      ctx.quadraticCurveTo(-4, -7, 34, -13);
+      ctx.moveTo(-46, 1);
+      ctx.quadraticCurveTo(-4, 6, 34, 0);
+      ctx.stroke();
     } else if (pat === 'hearts') {
-      ctx.fillStyle = hexAlpha(accent, 0.85);
+      ctx.fillStyle = hexAlpha(accent, 0.88);
       const pts = [[-28, -10], [-10, -6], [8, -10], [22, -4], [-18, 5], [0, 6], [16, 4]];
       for (let i = 0; i < pts.length; i++) {
         const [hx, hy] = pts[i];
@@ -421,7 +449,7 @@
         ctx.fill();
       }
     } else if (pat === 'stars') {
-      ctx.fillStyle = hexAlpha(gear.metal, 0.88);
+      ctx.fillStyle = hexAlpha(accent, 0.9);
       const pts = [[-30, -10], [-14, -4], [4, -11], [20, -5], [-20, 6], [-2, 7], [15, 5]];
       for (let i = 0; i < pts.length; i++) {
         const [sx, sy] = pts[i];
@@ -436,7 +464,6 @@
       }
     }
 
-    // Cozy fleece trim along bottom edge
     ctx.strokeStyle = trim;
     ctx.lineWidth = 4.0;
     ctx.beginPath();
@@ -445,29 +472,30 @@
     ctx.stroke();
     ctx.restore();
 
-    // Chest strap + metallic buckle
     ctx.save();
-    ctx.strokeStyle = '#f2e3cf';
+    ctx.strokeStyle = trim;
     ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.moveTo(pose.withers.x + 8, pose.withers.y + 14);
     ctx.quadraticCurveTo(pose.chest.x + 2, pose.chest.y + 2, pose.chest.x - 4, pose.chest.y + 7);
     ctx.stroke();
-    ctx.fillStyle = gear.metal;
+    ctx.fillStyle = met.mid;
     ctx.fillRect(pose.chest.x - 2, pose.chest.y + 1, 4.5, 4.5);
     ctx.restore();
   }
 
   /**
-   * Sculpted Customizable Leather Saddle + Quilted Saddle Pad + Girth Strap + Swinging Stirrup Iron!
+   * Sculpted Customizable Leather Saddle (English OR Western with saddle horn, independent Pad/Trim/Metal!).
    */
   function drawSaddle(ctx, pose, config, time) {
-    const gear = getGearStyle(config);
-    const leather = gear.tackColor;
+    const sd = getGearStyle(config).saddle;
+    const leather = sd.leatherColor;
     const leatherHi = shiftHex(leather, 16, -3, 2);
     const leatherSh = shiftHex(leather, -16, 4, -3);
-    const padCol = gear.blanketColor;
-    const padTrim = gear.accentColor;
+    const padCol = sd.padColor;
+    const padTrim = sd.padTrimColor;
+    const met = metalHex(sd.metal);
+    const isWestern = sd.style === 'western';
 
     const cx = lerp(pose.withers.x, pose.backMid.x, 0.56);
     const cy = lerp(pose.withers.y, pose.backMid.y, 0.62) + 4;
@@ -479,17 +507,17 @@
     // 1. Quilted Saddle Pad underneath
     ctx.fillStyle = padCol;
     ctx.strokeStyle = padTrim;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.9;
     ctx.beginPath();
-    ctx.moveTo(-24, -4);
-    ctx.quadraticCurveTo(0, -1, 22, -8);
-    ctx.lineTo(24, 19);
-    ctx.quadraticCurveTo(0, 23, -25, 18);
+    ctx.moveTo(-25, -4);
+    ctx.quadraticCurveTo(0, -1, 23, -8);
+    ctx.lineTo(25, isWestern ? 22 : 19);
+    ctx.quadraticCurveTo(0, isWestern ? 26 : 23, -27, isWestern ? 21 : 18);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // 2. Leather Girth / Cinch Strap wrapping cleanly under the belly
+    // 2. Leather Girth / Cinch Strap
     ctx.strokeStyle = leatherSh;
     ctx.lineWidth = 5.2;
     ctx.beginPath();
@@ -503,60 +531,90 @@
     ctx.quadraticCurveTo(9, 28, 7, 43);
     ctx.stroke();
 
-    // 3. Sculpted Leather Saddle Seat (Pommel -> Deep Seat -> Cantle) & Rounded Flap
-    const sadGrad = ctx.createLinearGradient(0, -14, 0, 24);
+    // 3. Sculpted Leather Saddle Seat & Flap / Western Skirt
+    const sadGrad = ctx.createLinearGradient(0, -16, 0, 26);
     sadGrad.addColorStop(0, leatherHi);
     sadGrad.addColorStop(0.55, leather);
     sadGrad.addColorStop(1, leatherSh);
 
-    // Saddle flap
     ctx.fillStyle = sadGrad;
-    ctx.strokeStyle = hexAlpha(leatherSh, 0.75);
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-17, -4);
-    ctx.quadraticCurveTo(-2, 1, 16, -7);
-    ctx.quadraticCurveTo(22, 6, 16, 21);
-    ctx.quadraticCurveTo(2, 27, -14, 19);
-    ctx.quadraticCurveTo(-21, 9, -17, -4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    ctx.strokeStyle = hexAlpha(leatherSh, 0.78);
+    ctx.lineWidth = 1.25;
+    if (isWestern) {
+      ctx.beginPath();
+      ctx.moveTo(-23, -5);
+      ctx.quadraticCurveTo(-2, 0, 19, -8);
+      ctx.lineTo(22, 18);
+      ctx.quadraticCurveTo(2, 24, -22, 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    // Raised Pommel & Cantle top silhouette
-    ctx.fillStyle = leatherHi;
-    ctx.beginPath();
-    ctx.moveTo(-20, -7); // cantle back
-    ctx.quadraticCurveTo(-12, -13, -6, -6); // curved cantle into seat
-    ctx.quadraticCurveTo(3, -1, 13, -10); // rising into pommel
-    ctx.quadraticCurveTo(18, -13, 20, -6);
-    ctx.quadraticCurveTo(4, 3, -18, -2);
-    ctx.closePath();
-    ctx.fill();
+      ctx.fillStyle = met.mid;
+      ctx.strokeStyle = met.dark;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(-13, 8, 3.0, 0, Math.PI * 2);
+      ctx.arc(13, 6, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-    // Knee roll stitched highlight
-    ctx.strokeStyle = hexAlpha(leatherHi, 0.5);
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(8, 1);
-    ctx.quadraticCurveTo(14, 9, 10, 18);
-    ctx.stroke();
+      ctx.fillStyle = leatherHi;
+      ctx.beginPath();
+      ctx.moveTo(-22, -7);
+      ctx.quadraticCurveTo(-15, -18, -7, -7);
+      ctx.quadraticCurveTo(3, -1, 13, -11);
+      ctx.lineTo(15, -19);
+      ctx.lineTo(19, -20);
+      ctx.lineTo(20, -16);
+      ctx.lineTo(17, -14);
+      ctx.lineTo(20, -6);
+      ctx.quadraticCurveTo(4, 3, -19, -2);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-17, -4);
+      ctx.quadraticCurveTo(-2, 1, 16, -7);
+      ctx.quadraticCurveTo(22, 6, 16, 21);
+      ctx.quadraticCurveTo(2, 27, -14, 19);
+      ctx.quadraticCurveTo(-21, 9, -17, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    // 4. Stirrup Leather & Gleaming Metallic Stirrup Iron (sways subtly with stride!)
+      ctx.fillStyle = leatherHi;
+      ctx.beginPath();
+      ctx.moveTo(-20, -7);
+      ctx.quadraticCurveTo(-12, -13, -6, -6);
+      ctx.quadraticCurveTo(3, -1, 13, -10);
+      ctx.quadraticCurveTo(18, -13, 20, -6);
+      ctx.quadraticCurveTo(4, 3, -18, -2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = hexAlpha(leatherHi, 0.5);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(8, 1);
+      ctx.quadraticCurveTo(14, 9, 10, 18);
+      ctx.stroke();
+    }
+
+    // 4. Stirrup Leather / Fender & Metallic Stirrup Iron
     const stirrupSway = Math.sin(time * (2.5 + pose.gaitValue * 6.5)) * (0.08 + pose.gaitValue * 0.25) - pose.gaitValue * 0.18;
     ctx.save();
     ctx.translate(4, 4);
     ctx.rotate(stirrupSway);
     ctx.strokeStyle = leatherSh;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = isWestern ? 4.4 : 2.4;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(0, 23);
     ctx.stroke();
 
-    // Metallic Stirrup D-ring iron
-    ctx.strokeStyle = gear.metal;
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = met.mid;
+    ctx.lineWidth = isWestern ? 2.6 : 2.2;
     ctx.beginPath();
     ctx.moveTo(-4.8, 30);
     ctx.lineTo(4.8, 30);
@@ -570,13 +628,16 @@
   }
 
   /**
-   * Realistic 3D-Projected Leather Bridle, Browband Jewel, Bit Ring & Draped Reins!
+   * Realistic 3D-Projected Customizable Bridle (Classic Bridle + Reins OR Cozy Pasture Halter!).
    */
   function drawBridle(ctx, pose, proj, config, time) {
-    const gear = getGearStyle(config);
-    const leather = gear.tackColor;
+    const br = getGearStyle(config).bridle;
+    const leather = br.leatherColor;
     const leatherHi = shiftHex(leather, 14, -2, 0);
     const leatherSh = shiftHex(leather, -14, 3, 0);
+    const reinsCol = br.reinsColor;
+    const met = metalHex(br.metal);
+    const isHalter = br.style === 'halter';
 
     const pCrownNear = proj(-1.2, -5.8, 5.4);
     const pCrownFar = proj(-1.2, -5.8, -5.4);
@@ -586,7 +647,7 @@
     const pNoseTop = proj(25.2, -4.5, 0);
     const pNoseNear = proj(25.5, 0.5, 5.0);
     const pNoseFar = proj(25.5, 0.5, -5.0);
-    const pNoseBot = proj(24.8, 6.2, 1.0);
+    const pNoseBot = proj(24.8, 6.6, 1.0);
     const pBitNear = proj(30.0, 4.4, 4.8);
     const pThroatLatch = proj(1.0, 9.2, 6.2);
 
@@ -594,89 +655,110 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Draped leather reins curving naturally from bit back toward withers!
-    const reinTargetX = pose.withers.x + 6;
-    const reinTargetY = pose.withers.y + 4;
-    const sag = 18 - pose.gaitValue * 6 + Math.sin(time * (2.5 + pose.gaitValue * 5.5)) * 2.2;
-    const reinCtrlX = lerp(pBitNear.x, reinTargetX, 0.48) + 2;
-    const reinCtrlY = lerp(pBitNear.y, reinTargetY, 0.55) + sag;
+    if (!isHalter) {
+      const reinTargetX = pose.withers.x + 6;
+      const reinTargetY = pose.withers.y + 4;
+      const sag = 18 - pose.gaitValue * 6 + Math.sin(time * (2.5 + pose.gaitValue * 5.5)) * 2.2;
+      const reinCtrlX = lerp(pBitNear.x, reinTargetX, 0.48) + 2;
+      const reinCtrlY = lerp(pBitNear.y, reinTargetY, 0.55) + sag;
+
+      ctx.strokeStyle = shiftHex(reinsCol, -12, 3, 0);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(pBitNear.x, pBitNear.y);
+      ctx.quadraticCurveTo(reinCtrlX, reinCtrlY, reinTargetX, reinTargetY);
+      ctx.stroke();
+
+      ctx.strokeStyle = reinsCol;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pBitNear.x, pBitNear.y);
+      ctx.quadraticCurveTo(reinCtrlX, reinCtrlY - 0.5, reinTargetX, reinTargetY);
+      ctx.stroke();
+    }
 
     ctx.strokeStyle = leatherSh;
-    ctx.lineWidth = 2.3;
-    ctx.beginPath();
-    ctx.moveTo(pBitNear.x, pBitNear.y);
-    ctx.quadraticCurveTo(reinCtrlX, reinCtrlY, reinTargetX, reinTargetY);
-    ctx.stroke();
-
-    ctx.strokeStyle = leather;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(pBitNear.x, pBitNear.y);
-    ctx.quadraticCurveTo(reinCtrlX, reinCtrlY - 0.5, reinTargetX, reinTargetY);
-    ctx.stroke();
-
-    // Far cheekpiece & noseband edge
-    ctx.strokeStyle = leatherSh;
-    ctx.lineWidth = 2.0;
+    ctx.lineWidth = 2.1;
     ctx.beginPath();
     ctx.moveTo(pCrownFar.x, pCrownFar.y);
-    ctx.lineTo(pBrowFar.x, pBrowFar.y);
     ctx.lineTo(pNoseFar.x, pNoseFar.y);
     ctx.stroke();
 
-    // Browband across forehead
-    ctx.strokeStyle = leather;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(pBrowFar.x, pBrowFar.y);
-    ctx.quadraticCurveTo(pBrowMid.x, pBrowMid.y, pBrowNear.x, pBrowNear.y);
-    ctx.stroke();
+    if (!isHalter) {
+      ctx.strokeStyle = leather;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pBrowFar.x, pBrowFar.y);
+      ctx.quadraticCurveTo(pBrowMid.x, pBrowMid.y, pBrowNear.x, pBrowNear.y);
+      ctx.stroke();
 
-    // Sparkling centered jewel accent on browband!
-    ctx.fillStyle = gear.accentColor;
-    ctx.strokeStyle = gear.metal;
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.arc(pBrowMid.x, pBrowMid.y, 2.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+      ctx.fillStyle = br.jewelColor;
+      ctx.strokeStyle = met.mid;
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.arc(pBrowMid.x, pBrowMid.y, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
 
-    // Cavesson noseband wrapping around muzzle bridge
     ctx.strokeStyle = leather;
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = isHalter ? 3.0 : 2.6;
     ctx.beginPath();
     ctx.moveTo(pNoseFar.x, pNoseFar.y);
     ctx.quadraticCurveTo(pNoseTop.x, pNoseTop.y, pNoseNear.x, pNoseNear.y);
     ctx.lineTo(pNoseBot.x, pNoseBot.y);
     ctx.stroke();
 
-    // Near cheekpiece & throatlatch strap
-    ctx.strokeStyle = leather;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(pCrownNear.x, pCrownNear.y);
-    ctx.lineTo(pBrowNear.x, pBrowNear.y);
-    ctx.lineTo(pBitNear.x, pBitNear.y);
-    ctx.moveTo(pCrownNear.x, pCrownNear.y);
-    ctx.lineTo(pThroatLatch.x, pThroatLatch.y);
-    ctx.stroke();
+    if (isHalter) {
+      ctx.strokeStyle = leather;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(pCrownNear.x, pCrownNear.y);
+      ctx.lineTo(pNoseNear.x, pNoseNear.y);
+      ctx.moveTo(pCrownNear.x, pCrownNear.y);
+      ctx.lineTo(pThroatLatch.x, pThroatLatch.y);
+      ctx.lineTo(pNoseBot.x, pNoseBot.y);
+      ctx.stroke();
 
-    // Subtle leather sheen highlight
-    ctx.strokeStyle = hexAlpha(leatherHi, 0.55);
-    ctx.lineWidth = 0.95;
-    ctx.beginPath();
-    ctx.moveTo(pBrowNear.x, pBrowNear.y);
-    ctx.lineTo(pBitNear.x, pBitNear.y);
-    ctx.stroke();
+      ctx.strokeStyle = met.mid;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(pNoseNear.x, pNoseNear.y, 2.6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(pNoseBot.x, pNoseBot.y + 1.8, 2.8, 0, Math.PI * 2);
+      ctx.stroke();
 
-    // Gleaming metallic Bit Ring & cheek buckle
-    ctx.strokeStyle = gear.metal;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.arc(pBitNear.x, pBitNear.y, 3.1, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = gear.metal;
-    ctx.fillRect(pBrowNear.x - 1.5, lerp(pBrowNear.y, pBitNear.y, 0.42) - 1.5, 3.0, 3.0);
+      ctx.fillStyle = br.jewelColor;
+      ctx.beginPath();
+      ctx.arc(pNoseTop.x, pNoseTop.y, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = leather;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(pCrownNear.x, pCrownNear.y);
+      ctx.lineTo(pBrowNear.x, pBrowNear.y);
+      ctx.lineTo(pBitNear.x, pBitNear.y);
+      ctx.moveTo(pCrownNear.x, pCrownNear.y);
+      ctx.lineTo(pThroatLatch.x, pThroatLatch.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = hexAlpha(leatherHi, 0.55);
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(pBrowNear.x, pBrowNear.y);
+      ctx.lineTo(pBitNear.x, pBitNear.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = met.mid;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(pBitNear.x, pBitNear.y, 3.1, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = met.mid;
+      ctx.fillRect(pBrowNear.x - 1.5, lerp(pBrowNear.y, pBitNear.y, 0.42) - 1.5, 3.0, 3.0);
+    }
 
     ctx.restore();
   }
@@ -731,7 +813,7 @@
     ctx.restore();
   }
 
-  function drawTail(ctx, pose, palette, time, seed, isRainbow, hasRibbons, ribbonColor) {
+  function drawTail(ctx, pose, palette, time, seed, isRainbow, hasRibbons, ribbonCfg) {
     const dock = pose.dock;
     const g = pose.gaitValue;
     const lift = pose.tailLift;
@@ -789,22 +871,35 @@
     ctx.bezierCurveTo(archX - 1, archY - 2, midX - 2, midY - 2, lerp(midX, tipX, 0.78), lerp(midY, tipY, 0.78));
     ctx.stroke();
 
-    // Cute customizable satin ribbon bow at tail dock!
-    if (hasRibbons) {
-      drawSatinBow(ctx, sx - 4, sy + 1, 0.9, ribbonColor || '#f287a4', time);
+    const showTailRibbon = hasRibbons && ribbonCfg && (ribbonCfg.placement === 'both' || ribbonCfg.placement === 'tail');
+    if (showTailRibbon) {
+      if (ribbonCfg.style === 'braids') {
+        ctx.strokeStyle = ribbonCfg.color;
+        ctx.lineWidth = 2.3;
+        for (let k = 0; k < 3; k++) {
+          const rx = lerp(sx - 4, archX, k * 0.42);
+          const ry = lerp(sy + 1, archY + 6, k * 0.42);
+          ctx.beginPath();
+          ctx.moveTo(rx - 3.5, ry - 2);
+          ctx.lineTo(rx + 3.5, ry + 2.5);
+          ctx.stroke();
+        }
+        drawSatinBow(ctx, archX, archY + 6, 0.78, ribbonCfg.color, time, ribbonCfg.trimColor);
+      } else {
+        drawSatinBow(ctx, sx - 4, sy + 1, 0.92, ribbonCfg.color, time, ribbonCfg.trimColor);
+      }
     }
 
     ctx.restore();
   }
 
-  function drawSatinBow(ctx, x, y, scale, color, time) {
+  function drawSatinBow(ctx, x, y, scale, color, time, trimColor) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
     const flutter = Math.sin(time * 4.2) * 2.5;
-    // Ribbon tails
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(0, 1);
@@ -812,15 +907,14 @@
     ctx.moveTo(0, 1);
     ctx.quadraticCurveTo(4, 7, 5 + flutter * 0.5, 13);
     ctx.stroke();
-    // Bow loops
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.ellipse(-4.5, -1, 4.5, 2.8, -0.35, 0, Math.PI * 2);
     ctx.ellipse(4.5, -1, 4.5, 2.8, 0.35, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = shiftHex(color, 18, 0, 0);
+    ctx.fillStyle = trimColor || shiftHex(color, 18, 0, 0);
     ctx.beginPath();
-    ctx.arc(0, -0.5, 2.2, 0, Math.PI * 2);
+    ctx.arc(0, -0.5, 2.3, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -923,7 +1017,7 @@
     ctx.restore();
   }
 
-  function drawNeckAndMane(ctx, pose, palette, time, seed, isRainbow, hasRibbons, ribbonColor) {
+  function drawNeckAndMane(ctx, pose, palette, time, seed, isRainbow, hasRibbons, ribbonCfg) {
     const { withers, chest, poll, neckCrestCtrl, neckThroatCtrl, throatBase } = pose;
     const g = pose.gaitValue;
 
@@ -957,9 +1051,25 @@
 
     drawSilkyMane(ctx, withers, neckCrestCtrl, poll, palette, time, seed, g, false, isRainbow);
 
-    if (hasRibbons) {
-      const midCrest = evalQuadBezier(withers, neckCrestCtrl, poll, 0.62);
-      drawSatinBow(ctx, midCrest.x - 5, midCrest.y + 3, 0.72, ribbonColor || '#f287a4', time + 1.2);
+    const showManeRibbon = hasRibbons && ribbonCfg && (ribbonCfg.placement === 'both' || ribbonCfg.placement === 'mane');
+    if (showManeRibbon) {
+      if (ribbonCfg.style === 'braids') {
+        const stops = [0.22, 0.42, 0.62, 0.8];
+        for (let i = 0; i < stops.length; i++) {
+          const pt = evalQuadBezier(withers, neckCrestCtrl, poll, stops[i]);
+          ctx.fillStyle = ribbonCfg.color;
+          ctx.beginPath();
+          ctx.arc(pt.x - 3, pt.y + 1, 3.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = ribbonCfg.trimColor;
+          ctx.beginPath();
+          ctx.arc(pt.x - 3, pt.y + 1, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        const midCrest = evalQuadBezier(withers, neckCrestCtrl, poll, 0.62);
+        drawSatinBow(ctx, midCrest.x - 5, midCrest.y + 3, 0.74, ribbonCfg.color, time + 1.2, ribbonCfg.trimColor);
+      }
     }
 
     ctx.restore();
@@ -1106,21 +1216,86 @@
     ctx.restore();
   }
 
-  function drawFlowerCrown(ctx, cx, cy, scale, angle, accentColor) {
-    const primary = accentColor || '#ffb7cc';
-    const secondary = shiftHex(primary, 14, -8, 28);
+  function drawFlowerCrown(ctx, cx, cy, scale, angle, crownCfg) {
+    const cfg = crownCfg || { primaryColor: '#ffb7cc', secondaryColor: '#d6c2ff', leafColor: '#4e8a48', style: 'daisies' };
+    const primary = cfg.primaryColor || '#ffb7cc';
+    const secondary = cfg.secondaryColor || '#d6c2ff';
+    const leaf = cfg.leafColor || '#4e8a48';
+    const style = cfg.style || 'daisies';
+
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle || 0);
     ctx.scale(scale, scale);
 
-    ctx.strokeStyle = '#4e8a48';
+    if (style === 'tiara') {
+      ctx.strokeStyle = '#f2cc6c';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-11, 2);
+      ctx.quadraticCurveTo(0, -4, 11, 1);
+      ctx.stroke();
+      ctx.fillStyle = '#ffe599';
+      ctx.strokeStyle = '#b88b2e';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(-9, 1);
+      ctx.lineTo(-5, -5.5);
+      ctx.lineTo(-2, -1);
+      ctx.lineTo(0, -9.5);
+      ctx.lineTo(2.5, -1);
+      ctx.lineTo(6, -5.2);
+      ctx.lineTo(9.5, 0.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = primary;
+      ctx.beginPath();
+      ctx.arc(0, -4.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = secondary;
+      ctx.beginPath();
+      ctx.arc(-5, -2.5, 1.5, 0, Math.PI * 2);
+      ctx.arc(5.5, -2.5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    ctx.strokeStyle = leaf;
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-11, 2);
     ctx.quadraticCurveTo(0, -4, 11, 1);
     ctx.stroke();
+
+    if (style === 'roses') {
+      const roses = [
+        { x: -7.5, y: 0.4, c: secondary, r: 3.4 },
+        { x: -1.8, y: -2.6, c: primary, r: 4.1 },
+        { x: 4.2, y: -1.8, c: primary, r: 3.6 },
+        { x: 9.0, y: 0.4, c: secondary, r: 3.1 },
+      ];
+      for (let i = 0; i < roses.length; i++) {
+        const b = roses[i];
+        ctx.fillStyle = shiftHex(b.c, -14, 8, 0);
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = b.c;
+        ctx.beginPath();
+        ctx.arc(b.x - 0.5, b.y - 0.5, b.r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = shiftHex(b.c, 18, -6, 0);
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * 0.42, 0.2, Math.PI * 1.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
 
     const blooms = [
       { x: -8, y: 0.5, c: '#fff8ec', center: '#f5c249', r: 3.1 },
@@ -1409,7 +1584,7 @@
     if (config.accessories && config.accessories.flowerCrown) {
       const pCrown = proj(-0.5, -7.5, 0.8);
       const gear = getGearStyle(config);
-      drawFlowerCrown(ctx, pCrown.x, pCrown.y, 0.95, headPitch - 1.15, gear.accentColor);
+      drawFlowerCrown(ctx, pCrown.x, pCrown.y, 0.95, headPitch - 1.15, gear.flowerCrown);
     }
 
     ctx.restore();
@@ -1708,14 +1883,14 @@
     // Optional Cozy Blanket & Miniature Saddle on the cursed hedgehog!
     const gear = getGearStyle(config);
     if (config.accessories && config.accessories.blanket) {
-      ctx.fillStyle = gear.blanketColor;
+      ctx.fillStyle = gear.blanket.color;
       ctx.beginPath();
       ctx.ellipse(-10, -2, 26, 18, -0.1, Math.PI * 1.05, Math.PI * 1.98);
       ctx.lineTo(14, 14);
       ctx.quadraticCurveTo(-10, 20, -34, 10);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#f8efe2';
+      ctx.strokeStyle = gear.blanket.trimColor;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(-34, 10);
@@ -1723,16 +1898,20 @@
       ctx.stroke();
     }
     if (config.accessories && config.accessories.saddle) {
-      ctx.fillStyle = gear.tackColor;
+      ctx.fillStyle = gear.saddle.padColor;
       ctx.beginPath();
-      ctx.ellipse(-6, -12, 16, 11, -0.05, 0, Math.PI * 2);
+      ctx.ellipse(-6, -10, 19, 12, -0.05, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = gear.metal;
+      ctx.fillStyle = gear.saddle.leatherColor;
+      ctx.beginPath();
+      ctx.ellipse(-6, -12, 15, 10, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = metalHex(gear.saddle.metal).mid;
       ctx.lineWidth = 2;
       ctx.strokeRect(-9, 1, 6, 6);
     }
     if (config.accessories && config.accessories.bridle) {
-      ctx.strokeStyle = gear.tackColor;
+      ctx.strokeStyle = gear.bridle.leatherColor;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(46, -10 + snoutDrop * 0.3);
@@ -1827,10 +2006,10 @@
     }
 
     if (config.accessories && config.accessories.flowerCrown) {
-      drawFlowerCrown(ctx, 21, -21, 0.95, 0.15, gear.accentColor);
+      drawFlowerCrown(ctx, 21, -21, 0.95, 0.15, gear.flowerCrown);
     }
     if (config.accessories && config.accessories.ribbons) {
-      drawSatinBow(ctx, -38, 2, 0.85, gear.accentColor, time);
+      drawSatinBow(ctx, -38, 2, 0.85, gear.ribbons.color, time, gear.ribbons.trimColor);
     }
 
     ctx.restore();
@@ -1897,7 +2076,7 @@
     ctx.stroke();
     const gear = getGearStyle(config);
     if (config.accessories && config.accessories.ribbons) {
-      drawSatinBow(ctx, -45, -5, 0.8, gear.accentColor, time);
+      drawSatinBow(ctx, -45, -5, 0.8, gear.ribbons.color, time, gear.ribbons.trimColor);
     }
     ctx.restore();
 
@@ -1913,7 +2092,7 @@
 
     // Optional Cozy Blanket & Miniature Saddle on the cursed pig!
     if (config.accessories && config.accessories.blanket) {
-      ctx.fillStyle = gear.blanketColor;
+      ctx.fillStyle = gear.blanket.color;
       ctx.beginPath();
       ctx.moveTo(-30, -26);
       ctx.quadraticCurveTo(0, -32, 26, -24);
@@ -1921,7 +2100,7 @@
       ctx.quadraticCurveTo(-2, 20, -32, 12);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#f8efe2';
+      ctx.strokeStyle = gear.blanket.trimColor;
       ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(-32, 12);
@@ -1929,11 +2108,15 @@
       ctx.stroke();
     }
     if (config.accessories && config.accessories.saddle) {
-      ctx.fillStyle = gear.tackColor;
+      ctx.fillStyle = gear.saddle.padColor;
       ctx.beginPath();
-      ctx.ellipse(-2, -16, 18, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(-2, -14, 21, 13, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = gear.metal;
+      ctx.fillStyle = gear.saddle.leatherColor;
+      ctx.beginPath();
+      ctx.ellipse(-2, -16, 17, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = metalHex(gear.saddle.metal).mid;
       ctx.lineWidth = 2;
       ctx.strokeRect(-5, 0, 6.5, 6.5);
     }
@@ -2010,7 +2193,7 @@
     }
 
     if (config.accessories && config.accessories.bridle) {
-      ctx.strokeStyle = gear.tackColor;
+      ctx.strokeStyle = gear.bridle.leatherColor;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(hx + 14, hy - 14);
@@ -2060,7 +2243,7 @@
     }
 
     if (config.accessories && config.accessories.flowerCrown) {
-      drawFlowerCrown(ctx, hx - 1, hy - 20, 1.05, 0.08, gear.accentColor);
+      drawFlowerCrown(ctx, hx - 1, hy - 20, 1.05, 0.08, gear.flowerCrown);
     }
 
     ctx.restore();
@@ -2143,7 +2326,7 @@
     drawHorseLeg(ctx, pose.legs.farHind, pose, palette, config, true);
     drawHorseLeg(ctx, pose.legs.farFront, pose, palette, config, true);
 
-    drawTail(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons, gear.accentColor);
+    drawTail(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons, gear.ribbons);
 
     const bodyGrad = makeTorsoGradient(ctx, pose, palette, false);
     traceTorsoPath(ctx, pose);
@@ -2187,7 +2370,7 @@
       drawPegasusWing(ctx, pose, palette, time, false);
     }
 
-    drawNeckAndMane(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons, gear.accentColor);
+    drawNeckAndMane(ctx, pose, palette, time, config.seed, isRainbow, hasRibbons, gear.ribbons);
     drawExpressiveHead(ctx, horse, pose, palette, config, time, secret);
 
     ctx.restore();

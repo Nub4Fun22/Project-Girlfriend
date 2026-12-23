@@ -604,6 +604,90 @@ html, body {
   color: var(--text-muted);
 }
 
+/* Per-Item Equipment Customization Tabs */
+.gear-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.gear-tab {
+  border: 1px solid rgba(255, 245, 232, 0.14);
+  background: rgba(255, 245, 232, 0.05);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.gear-tab:hover {
+  background: rgba(255, 245, 232, 0.12);
+  color: var(--text-main);
+}
+
+.gear-tab.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: #ffe8cc;
+}
+
+.gear-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Secret Question Gate in Quick Guide */
+.secret-gate-card {
+  border-color: rgba(242, 157, 179, 0.34);
+  background: rgba(242, 157, 179, 0.06);
+}
+
+.secret-prompt {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffdce8;
+  padding: 2px 0;
+}
+
+.secret-feedback {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 2px 0;
+  line-height: 1.35;
+}
+
+.secret-feedback.error {
+  color: #ff9ab2;
+  animation: gentleShake 0.32s ease;
+}
+
+.secret-feedback.success {
+  color: #ffe2a8;
+}
+
+.secret-unlocked-card {
+  border-color: rgba(230, 169, 107, 0.48);
+  background: rgba(230, 169, 107, 0.08);
+}
+
+.secret-unlocked-note {
+  font-size: 11.2px;
+  color: #ffe3c2;
+  font-style: italic;
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+
 /* Coat Presets */
 .preset-grid {
   display: grid;

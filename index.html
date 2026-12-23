@@ -260,40 +260,12 @@
           </button>
         </div>
 
-        <!-- Contextual Gear Style customization (visible whenever any equipment/accessory is equipped!) -->
+        <!-- Contextual Per-Item Gear Customizer (tabs for each equipped item!) -->
         <div class="sub-card hidden" id="gear-custom-card">
-          <span class="sub-card-title">Customize Gear &amp; Accessories</span>
-          <div class="color-row-grid">
-            <button class="color-slot" data-gear-color="tackColor">
-              <span class="color-dot" id="dot-tackColor"></span>
-              <span>Leather</span>
-            </button>
-            <button class="color-slot" data-gear-color="blanketColor">
-              <span class="color-dot" id="dot-blanketColor"></span>
-              <span>Fabric</span>
-            </button>
-            <button class="color-slot" data-gear-color="accentColor">
-              <span class="color-dot" id="dot-accentColor"></span>
-              <span>Accent</span>
-            </button>
-          </div>
+          <span class="sub-card-title">Customize Equipped Gear</span>
+          <div class="gear-tabs" id="gear-tabs"></div>
+          <div id="gear-tab-body" class="gear-tab-body"></div>
           <div id="gear-picker-slot"></div>
-          <div class="sub-row">
-            <span class="sub-mini-label">Blanket</span>
-            <div class="chip-row" id="blanket-pattern-chips">
-              <button class="chip" data-value="plaid">Plaid</button>
-              <button class="chip" data-value="solid">Solid</button>
-              <button class="chip" data-value="hearts">Hearts</button>
-              <button class="chip" data-value="stars">Stars</button>
-            </div>
-          </div>
-          <div class="sub-row">
-            <span class="sub-mini-label">Metal</span>
-            <div class="chip-row" id="gear-metal-chips">
-              <button class="chip" data-value="gold">Gold</button>
-              <button class="chip" data-value="silver">Silver</button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -410,19 +382,58 @@
       </div>
 
       <div class="guide-card">
-        <div class="guide-card-title">🥕 Treats &amp; Apple Tree</div>
+        <div class="guide-card-title">🥕 Giving Treats</div>
         <ul class="guide-list">
-          <li>Open <strong>Treat</strong> and pick a <strong>Carrot</strong>, <strong>Apple</strong>, or <strong>Sugar Cube</strong> — watch out for rare shimmering <em>Golden Carrots</em>!</li>
-          <li>Hold a treat near a horse's muzzle to hand-feed, click the grass to drop treats, or <strong>click the apple tree</strong> to shake fresh apples down!</li>
+          <li>Open <strong>Treat</strong> and pick a <strong>Carrot</strong>, <strong>Apple</strong>, or <strong>Sugar Cube</strong>.</li>
+          <li>Hold a treat near a horse's muzzle to hand-feed, or click the grass to drop treats for the herd.</li>
         </ul>
       </div>
 
       <div class="guide-card">
         <div class="guide-card-title">🎨 Herd, Scenery &amp; Secrets</div>
         <ul class="guide-list">
-          <li><strong>Herd:</strong> Keep <strong>1–5 horses</strong>, rename them, grow their <em>Bond</em>, and equip customizable <strong>Saddles, Bridles, Leg Wraps, Blankets, Crowns, Ribbons</strong>, or customizable <em>Big Eyes</em>!</li>
-          <li><strong>Scene:</strong> Try all 6 cozy moods (including <strong>Cozy Rain</strong> + after-rain rainbows) or enable <strong>Real Clock Sky</strong>.</li>
-          <li><em>Psst…</em> try typing special names in the Herd panel to discover hidden surprises!</li>
+          <li><strong>Herd:</strong> Keep <strong>1–5 horses</strong>, rename them, grow their <em>Bond</em>, and customize every piece of equipment (<strong>Saddles, Bridles, Leg Wraps, Blankets, Crowns, Ribbons</strong>) or silly <em>Big Eyes</em>!</li>
+          <li><strong>Scene:</strong> Try all 6 cozy moods (including <strong>Cozy Rain</strong>) or enable <strong>Real Clock Sky</strong>.</li>
+          <li>Tap <strong>›</strong> on the toolbar anytime to tuck controls away. Everything saves automatically!</li>
+        </ul>
+      </div>
+
+      <!-- Secret Passcode Gate at the end of Quick Guide -->
+      <div class="guide-card secret-gate-card" id="secret-gate-card">
+        <div class="guide-card-title">🔒 Secret Question</div>
+        <div class="secret-prompt">"USS COOREE ...."</div>
+        <div class="name-input-row" id="secret-input-row">
+          <input
+            type="text"
+            id="secret-guide-input"
+            class="name-input"
+            maxlength="48"
+            placeholder="Finish the phrase..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button class="mini-btn accent" id="btn-secret-submit">♥</button>
+        </div>
+        <div class="secret-feedback hidden" id="secret-guide-feedback"></div>
+      </div>
+
+      <!-- Revealed only after unlocking with FOREVER (or stretched FOOOREVEEER!) — activation steps ONLY, no spoilers! -->
+      <div class="guide-card secret-unlocked-card hidden" id="secret-easter-eggs-card">
+        <div class="guide-card-title">✨ Secret Activation Guide</div>
+        <div class="secret-unlocked-note">How to trigger every hidden secret (try them to see what happens!):</div>
+        <ul class="guide-list">
+          <li>Name a horse <strong>Unicorn</strong> in the Herd panel.</li>
+          <li>Name a horse <strong>Pegasus</strong> in the Herd panel.</li>
+          <li>Name a horse <strong>Rainbow</strong> in the Herd panel.</li>
+          <li>Name a horse <strong>Seby</strong> or <strong>Dudu</strong> in the Herd panel.</li>
+          <li>Name a horse <strong>Ana</strong> or <strong>Bubu</strong> in the Herd panel.</li>
+          <li>Pair <strong>Ana</strong> / <strong>Bubu</strong> with <strong>Seby</strong> / <strong>Dudu</strong>, then check the extra button on the Pair bar.</li>
+          <li>Keep feeding <strong>Carrots</strong> in Treat mode (every few carrots or by lucky chance!).</li>
+          <li>Click the leafy canopy of the <strong>Apple Tree</strong> on the left side of the fence.</li>
+          <li>Switch from <strong>Cozy Rain</strong> back to <strong>Sunny Meadow</strong>, <strong>Golden Hour</strong>, or <strong>Pastel Blossom</strong>.</li>
+          <li>Let a calm horse stand still during sunny or pastel weather and watch the meadow air.</li>
+          <li>Grow a horse's <strong>Bond (♥)</strong> up high by petting &amp; feeding it, then pet it while it's standing.</li>
+          <li>Turn on <strong>Big Eyes</strong> under <em>Herd → Meme Mode</em> and try every Size, Style &amp; Color!</li>
         </ul>
       </div>
     </div>

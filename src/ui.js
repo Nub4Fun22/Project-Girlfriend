@@ -5,8 +5,9 @@
   class UIController {
     constructor(app) {
       this.app = app;
-      this.activeDrawer = null; // null | 'herd' | 'scenery'
+      this.activeDrawer = null; // null | 'herd' | 'scenery' | 'guide'
       this.editingHorseIndex = 0;
+      this.activeGearTab = 'saddle';
       this.pairingMode = false;
 
       // Inline HSV picker state
@@ -84,9 +85,9 @@
         btnAccBlanket: document.getElementById('btn-acc-blanket'),
         btnAccRibbons: document.getElementById('btn-acc-ribbons'),
         gearCustomCard: document.getElementById('gear-custom-card'),
+        gearTabs: document.getElementById('gear-tabs'),
+        gearTabBody: document.getElementById('gear-tab-body'),
         gearPickerSlot: document.getElementById('gear-picker-slot'),
-        blanketPatternChips: document.getElementById('blanket-pattern-chips'),
-        gearMetalChips: document.getElementById('gear-metal-chips'),
 
         btnLongDriveEyes: document.getElementById('btn-long-drive-eyes'),
         bigEyesCustomCard: document.getElementById('bigeyes-custom-card'),
@@ -94,6 +95,11 @@
         bigEyesStyleChips: document.getElementById('bigeyes-style-chips'),
         btnResetBigEyesColor: document.getElementById('btn-reset-bigeyes-color'),
         bigEyesPickerSlot: document.getElementById('bigeyes-picker-slot'),
+
+        secretGuideInput: document.getElementById('secret-guide-input'),
+        btnSecretSubmit: document.getElementById('btn-secret-submit'),
+        secretGuideFeedback: document.getElementById('secret-guide-feedback'),
+        secretEasterEggsCard: document.getElementById('secret-easter-eggs-card'),
 
         themeGrid: document.getElementById('theme-grid'),
         btnResetSceneColors: document.getElementById('btn-reset-scene-colors'),
@@ -416,7 +422,7 @@
       this._bindChipGroup(this.el.patternChips, 'pattern');
       this._bindChipGroup(this.el.sizeChips, 'size', true);
 
-      // Equipment, Accessories & Customizable Gear + Customizable Big Eyes
+      // Equipment, Accessories & Per-Item Customizable Gear + Customizable Big Eyes
       const toggleAcc = (key) => {
         const cfg = this.getEditingHorseConfig();
         if (!cfg) return;
@@ -424,7 +430,14 @@
           { flowerCrown: false, blanket: false, ribbons: false, saddle: false, bridle: false, legWraps: false },
           cfg.accessories || {}
         );
+        cfg.gearStyle = P.Presets.makeDefaultGearStyle(cfg.gearStyle);
         cfg.accessories[key] = !cfg.accessories[key];
+        if (cfg.accessories[key]) {
+          this.activeGearTab = key;
+          if (this.pickerContext && this.pickerContext.kind === 'gear') {
+            this.closeColorPicker();
+          }
+        }
         this.app.onStateChanged();
         this.refreshHerdPanel();
       };
@@ -435,46 +448,37 @@
       this.el.btnAccBlanket.addEventListener('click', () => toggleAcc('blanket'));
       this.el.btnAccRibbons.addEventListener('click', () => toggleAcc('ribbons'));
 
-      // Gear Color Pickers (Leather / Fabric / Accent)
-      document.querySelectorAll('[data-gear-color]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const cfg = this.getEditingHorseConfig();
-          if (!cfg) return;
-          cfg.gearStyle = Object.assign(
-            { tackColor: '#5c341d', blanketColor: '#a84757', accentColor: '#f287a4', blanketPattern: 'plaid', metal: 'gold' },
-            cfg.gearStyle || {}
-          );
-          const key = btn.dataset.gearColor;
-          const labels = {
-            tackColor: 'Leather Tack Color',
-            blanketColor: 'Blanket / Pad / Wrap Color',
-            accentColor: 'Ribbons & Crown Color',
-          };
-          this.openColorPicker({ kind: 'gear', key }, labels[key] || key, cfg.gearStyle[key]);
-          this.refreshHerdPanel();
-        });
-      });
-
-      this.el.blanketPatternChips.querySelectorAll('.chip').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const cfg = this.getEditingHorseConfig();
-          if (!cfg) return;
-          cfg.gearStyle = cfg.gearStyle || {};
-          cfg.gearStyle.blanketPattern = chip.dataset.value;
+      // Secret Quick Guide Question Gate ("USS COOREE ...." -> FOREVER / FOOOOREVEEER!)
+      const checkSecretAnswer = () => {
+        const raw = (this.el.secretGuideInput.value || '').trim();
+        if (!raw) return;
+        const normalized = raw.replace(/[!.\s♥❤💕]+$/g, '');
+        const isForever = /^f+o+r+e+v+e+r+$/i.test(normalized);
+        this.el.secretGuideFeedback.classList.remove('hidden', 'error', 'success');
+        if (isForever) {
+          this.app.state.ui.secretsUnlocked = true;
           this.app.onStateChanged();
-          this.refreshHerdPanel();
-        });
-      });
+          this.el.secretGuideFeedback.textContent = '♥ Forever & Always! Secret guide unlocked below ♥';
+          this.el.secretGuideFeedback.classList.add('success');
+          this.refreshGuideSecrets();
+          // Smoothly scroll the newly unlocked Easter egg guide into view
+          setTimeout(() => {
+            this.el.secretEasterEggsCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 60);
+        } else {
+          // Force reflow so the playful shake replays on repeated wrong guesses
+          void this.el.secretGuideFeedback.offsetWidth;
+          this.el.secretGuideFeedback.textContent = 'NOOO BABYYY ( ｡ •̀ ᴖ •́ ｡)';
+          this.el.secretGuideFeedback.classList.add('error');
+        }
+      };
 
-      this.el.gearMetalChips.querySelectorAll('.chip').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const cfg = this.getEditingHorseConfig();
-          if (!cfg) return;
-          cfg.gearStyle = cfg.gearStyle || {};
-          cfg.gearStyle.metal = chip.dataset.value;
-          this.app.onStateChanged();
-          this.refreshHerdPanel();
-        });
+      this.el.btnSecretSubmit.addEventListener('click', checkSecretAnswer);
+      this.el.secretGuideInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          checkSecretAnswer();
+        }
       });
 
       // Big Eyes Toggle + Size / Style / Custom Pupil Color!
@@ -720,6 +724,7 @@
       this.el.btnGuide.classList.toggle('active', which === 'guide');
       if (which === 'herd') this.refreshHerdPanel();
       else if (which === 'scenery') this.refreshSceneryPanel();
+      else if (which === 'guide') this.refreshGuideSecrets();
     }
 
     closeDrawer() {
@@ -807,8 +812,12 @@
       } else if (this.pickerContext.kind === 'gear') {
         const cfg = this.getEditingHorseConfig();
         if (!cfg) return;
-        cfg.gearStyle = cfg.gearStyle || {};
-        cfg.gearStyle[this.pickerContext.key] = hex;
+        cfg.gearStyle = P.Presets.makeDefaultGearStyle(cfg.gearStyle);
+        const item = this.pickerContext.item;
+        const prop = this.pickerContext.key;
+        if (cfg.gearStyle[item]) {
+          cfg.gearStyle[item][prop] = hex;
+        }
         this.app.onStateChanged();
         this._refreshGearControls(cfg);
       } else if (this.pickerContext.kind === 'bigeyes') {
@@ -839,6 +848,17 @@
       this.refreshToolbar();
       this.refreshHerdPanel();
       this.refreshSceneryPanel();
+      this.refreshGuideSecrets();
+    }
+
+    refreshGuideSecrets() {
+      const unlocked = !!(this.app.state.ui && this.app.state.ui.secretsUnlocked);
+      this.el.secretEasterEggsCard.classList.toggle('hidden', !unlocked);
+      if (unlocked && this.el.secretGuideFeedback.classList.contains('hidden')) {
+        this.el.secretGuideFeedback.textContent = '♥ Forever & Always! Secret guide unlocked below ♥';
+        this.el.secretGuideFeedback.classList.remove('hidden', 'error');
+        this.el.secretGuideFeedback.classList.add('success');
+      }
     }
 
     refreshToolbar() {
@@ -927,25 +947,256 @@
 
     _refreshGearControls(cfg) {
       const acc = cfg.accessories || {};
-      const anyGear = !!(acc.saddle || acc.bridle || acc.legWraps || acc.blanket || acc.flowerCrown || acc.ribbons);
-      this.el.gearCustomCard.classList.toggle('hidden', !anyGear);
-      if (!anyGear && this.pickerContext && this.pickerContext.kind === 'gear') {
-        this.closeColorPicker();
+      const itemDefs = [
+        {
+          id: 'saddle',
+          label: '🏇 Saddle',
+          colors: [
+            { key: 'leatherColor', label: 'Leather', title: 'Saddle Leather' },
+            { key: 'padColor', label: 'Pad', title: 'Saddle Pad' },
+            { key: 'padTrimColor', label: 'Trim', title: 'Saddle Pad Trim' },
+          ],
+          groups: [
+            {
+              key: 'style',
+              label: 'Saddle Style',
+              options: [
+                { value: 'english', label: 'English' },
+                { value: 'western', label: 'Western' },
+              ],
+            },
+            {
+              key: 'metal',
+              label: 'Stirrups & Hardware',
+              options: [
+                { value: 'gold', label: 'Gold' },
+                { value: 'silver', label: 'Silver' },
+                { value: 'rosegold', label: 'Rose Gold' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'bridle',
+          label: '🪢 Bridle',
+          colors: [
+            { key: 'leatherColor', label: 'Straps', title: 'Bridle Straps' },
+            { key: 'reinsColor', label: 'Reins', title: 'Reins Color' },
+            { key: 'jewelColor', label: 'Jewel', title: 'Browband Jewel' },
+          ],
+          groups: [
+            {
+              key: 'style',
+              label: 'Bridle Style',
+              options: [
+                { value: 'classic', label: 'Classic Bridle' },
+                { value: 'halter', label: 'Pasture Halter' },
+              ],
+            },
+            {
+              key: 'metal',
+              label: 'Bit & Rings',
+              options: [
+                { value: 'gold', label: 'Gold' },
+                { value: 'silver', label: 'Silver' },
+                { value: 'rosegold', label: 'Rose Gold' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'legWraps',
+          label: '🩹 Wraps',
+          colors: [
+            { key: 'color', label: 'Wrap', title: 'Leg Wrap Color' },
+            { key: 'trimColor', label: 'Straps', title: 'Wrap Trim / Straps' },
+          ],
+          groups: [
+            {
+              key: 'style',
+              label: 'Wrap Style',
+              options: [
+                { value: 'polo', label: 'Polo Wraps' },
+                { value: 'boots', label: 'Splint Boots' },
+              ],
+            },
+            {
+              key: 'legs',
+              label: 'Legs',
+              options: [
+                { value: 'all', label: 'All 4' },
+                { value: 'front', label: 'Front Only' },
+                { value: 'hind', label: 'Hind Only' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'blanket',
+          label: '🧣 Blanket',
+          colors: [
+            { key: 'color', label: 'Fabric', title: 'Blanket Fabric' },
+            { key: 'accentColor', label: 'Pattern', title: 'Blanket Pattern Color' },
+            { key: 'trimColor', label: 'Fleece', title: 'Blanket Trim' },
+          ],
+          groups: [
+            {
+              key: 'pattern',
+              label: 'Blanket Pattern',
+              options: [
+                { value: 'plaid', label: 'Plaid' },
+                { value: 'solid', label: 'Solid' },
+                { value: 'hearts', label: 'Hearts' },
+                { value: 'stars', label: 'Stars' },
+                { value: 'stripes', label: 'Stripes' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'flowerCrown',
+          label: '🌸 Crown',
+          colors: [
+            { key: 'primaryColor', label: 'Main', title: 'Crown Main Color' },
+            { key: 'secondaryColor', label: 'Accent', title: 'Crown Accent Color' },
+            { key: 'leafColor', label: 'Leaves', title: 'Crown Greenery' },
+          ],
+          groups: [
+            {
+              key: 'style',
+              label: 'Crown Style',
+              options: [
+                { value: 'daisies', label: 'Daisies' },
+                { value: 'roses', label: 'Roses' },
+                { value: 'tiara', label: 'Golden Tiara' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'ribbons',
+          label: '🎀 Ribbons',
+          colors: [
+            { key: 'color', label: 'Ribbon', title: 'Ribbon Color' },
+            { key: 'trimColor', label: 'Center', title: 'Ribbon Center Knot' },
+          ],
+          groups: [
+            {
+              key: 'style',
+              label: 'Ribbon Style',
+              options: [
+                { value: 'bow', label: 'Satin Bows' },
+                { value: 'braids', label: 'Show Braids' },
+              ],
+            },
+            {
+              key: 'placement',
+              label: 'Placement',
+              options: [
+                { value: 'both', label: 'Mane & Tail' },
+                { value: 'mane', label: 'Mane Only' },
+                { value: 'tail', label: 'Tail Only' },
+              ],
+            },
+          ],
+        },
+      ];
+
+      const equipped = itemDefs.filter((def) => !!acc[def.id]);
+      this.el.gearCustomCard.classList.toggle('hidden', equipped.length === 0);
+
+      if (equipped.length === 0) {
+        if (this.pickerContext && this.pickerContext.kind === 'gear') {
+          this.closeColorPicker();
+        }
+        return;
       }
-      const gs = Object.assign(
-        { tackColor: '#5c341d', blanketColor: '#a84757', accentColor: '#f287a4', blanketPattern: 'plaid', metal: 'gold' },
-        cfg.gearStyle || {}
-      );
-      ['tackColor', 'blanketColor', 'accentColor'].forEach((k) => {
-        const dot = document.getElementById('dot-' + k);
-        if (dot) dot.style.background = gs[k];
-      });
-      document.querySelectorAll('[data-gear-color]').forEach((btn) => {
-        const isAct = this.pickerContext && this.pickerContext.kind === 'gear' && this.pickerContext.key === btn.dataset.gearColor;
-        btn.classList.toggle('active', !!isAct);
-      });
-      this._markActiveChip(this.el.blanketPatternChips, gs.blanketPattern);
-      this._markActiveChip(this.el.gearMetalChips, gs.metal);
+
+      if (!equipped.some((def) => def.id === this.activeGearTab)) {
+        this.activeGearTab = equipped[0].id;
+        if (this.pickerContext && this.pickerContext.kind === 'gear') {
+          this.closeColorPicker();
+        }
+      }
+
+      cfg.gearStyle = P.Presets.makeDefaultGearStyle(cfg.gearStyle);
+      const activeDef = equipped.find((def) => def.id === this.activeGearTab) || equipped[0];
+      const itemData = cfg.gearStyle[activeDef.id];
+
+      // 1. Render equipped item mini-tabs
+      this.el.gearTabs.innerHTML = '';
+      for (let i = 0; i < equipped.length; i++) {
+        const def = equipped[i];
+        const tb = document.createElement('button');
+        tb.className = 'gear-tab' + (def.id === activeDef.id ? ' active' : '');
+        tb.textContent = def.label;
+        tb.addEventListener('click', () => {
+          this.activeGearTab = def.id;
+          if (this.pickerContext && this.pickerContext.kind === 'gear') {
+            this.closeColorPicker();
+          }
+          this._refreshGearControls(cfg);
+        });
+        this.el.gearTabs.appendChild(tb);
+      }
+
+      // 2. Render dedicated colors & option chips for the active equipment item!
+      this.el.gearTabBody.innerHTML = '';
+
+      const colorGrid = document.createElement('div');
+      colorGrid.className = 'color-row-grid';
+      colorGrid.style.gridTemplateColumns = `repeat(${activeDef.colors.length}, 1fr)`;
+      for (let i = 0; i < activeDef.colors.length; i++) {
+        const cDef = activeDef.colors[i];
+        const btn = document.createElement('button');
+        const isPicking =
+          this.pickerContext &&
+          this.pickerContext.kind === 'gear' &&
+          this.pickerContext.item === activeDef.id &&
+          this.pickerContext.key === cDef.key;
+        btn.className = 'color-slot' + (isPicking ? ' active' : '');
+        btn.innerHTML =
+          `<span class="color-dot" style="background: ${itemData[cDef.key]};"></span>` +
+          `<span>${cDef.label}</span>`;
+        btn.addEventListener('click', () => {
+          this.openColorPicker(
+            { kind: 'gear', item: activeDef.id, key: cDef.key },
+            cDef.title,
+            itemData[cDef.key]
+          );
+          this._refreshGearControls(cfg);
+        });
+        colorGrid.appendChild(btn);
+      }
+      this.el.gearTabBody.appendChild(colorGrid);
+
+      for (let g = 0; g < activeDef.groups.length; g++) {
+        const grp = activeDef.groups[g];
+        const row = document.createElement('div');
+        row.className = 'sub-row';
+
+        const lbl = document.createElement('span');
+        lbl.className = 'sub-mini-label';
+        lbl.textContent = grp.label;
+        row.appendChild(lbl);
+
+        const chipWrap = document.createElement('div');
+        chipWrap.className = 'chip-row';
+        for (let k = 0; k < grp.options.length; k++) {
+          const opt = grp.options[k];
+          const ch = document.createElement('button');
+          ch.className = 'chip' + (itemData[grp.key] === opt.value ? ' active' : '');
+          ch.textContent = opt.label;
+          ch.addEventListener('click', () => {
+            itemData[grp.key] = opt.value;
+            this.app.onStateChanged();
+            this._refreshGearControls(cfg);
+          });
+          chipWrap.appendChild(ch);
+        }
+        row.appendChild(chipWrap);
+        this.el.gearTabBody.appendChild(row);
+      }
     }
 
     _refreshBigEyesControls(cfg) {

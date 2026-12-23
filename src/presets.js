@@ -353,6 +353,75 @@
     'Biscuit', 'Starlight', 'Shadow', 'Peaches',
   ];
 
+  function makeDefaultGearStyle(legacy) {
+    const leg = legacy || {};
+    const tack = leg.tackColor || '#5c341d';
+    const fab = leg.blanketColor || '#a84757';
+    const acc = leg.accentColor || '#f287a4';
+    const metal = leg.metal || 'gold';
+    const bPat = leg.blanketPattern || 'plaid';
+
+    return {
+      saddle: Object.assign(
+        {
+          leatherColor: tack,
+          padColor: fab,
+          padTrimColor: acc,
+          metal,
+          style: 'english', // 'english' | 'western'
+        },
+        leg.saddle || {}
+      ),
+      bridle: Object.assign(
+        {
+          leatherColor: tack,
+          reinsColor: P.Utils.shiftHex(tack, -8, 2, 0),
+          jewelColor: acc,
+          metal,
+          style: 'classic', // 'classic' | 'halter'
+        },
+        leg.bridle || {}
+      ),
+      legWraps: Object.assign(
+        {
+          color: fab,
+          trimColor: '#f8efe2',
+          legs: 'all', // 'all' | 'front' | 'hind'
+          style: 'polo', // 'polo' | 'boots'
+        },
+        leg.legWraps || {}
+      ),
+      blanket: Object.assign(
+        {
+          color: fab,
+          accentColor: acc,
+          trimColor: '#f8efe2',
+          pattern: bPat, // 'plaid' | 'solid' | 'hearts' | 'stars' | 'stripes'
+          metal,
+        },
+        leg.blanket || {}
+      ),
+      flowerCrown: Object.assign(
+        {
+          primaryColor: acc,
+          secondaryColor: '#d6c2ff',
+          leafColor: '#4e8a48',
+          style: 'daisies', // 'daisies' | 'roses' | 'tiara'
+        },
+        leg.flowerCrown || {}
+      ),
+      ribbons: Object.assign(
+        {
+          color: acc,
+          trimColor: '#fff2d6',
+          placement: 'both', // 'both' | 'mane' | 'tail'
+          style: 'bow', // 'bow' | 'braids'
+        },
+        leg.ribbons || {}
+      ),
+    };
+  }
+
   function makeHorseConfig(presetId, index) {
     const preset = COAT_PRESETS.find((p) => p.id === presetId) || COAT_PRESETS[index % COAT_PRESETS.length];
     return {
@@ -378,13 +447,7 @@
         bridle: false,
         legWraps: false,
       },
-      gearStyle: {
-        tackColor: '#5c341d',
-        blanketColor: '#a84757',
-        accentColor: '#f287a4',
-        blanketPattern: 'plaid',
-        metal: 'gold',
-      },
+      gearStyle: makeDefaultGearStyle(),
       longDriveEyes: false,
       bigEyesConfig: {
         size: 1.05,
@@ -412,6 +475,7 @@
       },
       ui: {
         collapsed: false,
+        secretsUnlocked: false,
       },
     };
   }
@@ -433,13 +497,6 @@
         bridle: false,
         legWraps: false,
       };
-      const defaultGear = {
-        tackColor: '#5c341d',
-        blanketColor: '#a84757',
-        accentColor: '#f287a4',
-        blanketPattern: 'plaid',
-        metal: 'gold',
-      };
       const defaultBigEyes = {
         size: 1.05,
         style: 'classic',
@@ -454,7 +511,7 @@
           h,
           {
             accessories: Object.assign({}, defaultAcc, h.accessories || {}),
-            gearStyle: Object.assign({}, defaultGear, h.gearStyle || {}),
+            gearStyle: makeDefaultGearStyle(h.gearStyle),
             bigEyesConfig: Object.assign({}, defaultBigEyes, h.bigEyesConfig || {}),
           }
         )
@@ -566,6 +623,7 @@
     SCENERY_THEMES,
     DEFAULT_NAMES,
     COZY_NAME_IDEAS,
+    makeDefaultGearStyle,
     makeHorseConfig,
     getDefaultState,
     loadState,
