@@ -7,6 +7,7 @@
       this.app = app;
       this.activeDrawer = null; // null | 'herd' | 'scenery'
       this.editingHorseIndex = 0;
+      this.pairingMode = false;
 
       // Inline HSV picker state
       this.pickerContext = null; // { kind: 'horse'|'scene', key: string }
@@ -28,11 +29,25 @@
         pill: document.getElementById('horse-action-pill'),
         pillDot: document.getElementById('pill-horse-dot'),
         pillLabel: document.getElementById('pill-horse-label'),
+        pillPairDivider: document.getElementById('pill-pair-divider'),
+        btnStartPair: document.getElementById('btn-start-pair'),
+        pairPickBar: document.getElementById('pair-pick-bar'),
+        pickDotA: document.getElementById('pick-dot-a'),
+        pickLabelA: document.getElementById('pick-label-a'),
+        btnPairNearest: document.getElementById('btn-pair-nearest'),
+        btnPairCancel: document.getElementById('btn-pair-cancel'),
+        pairPill: document.getElementById('pair-action-pill'),
+        pairDotA: document.getElementById('pair-dot-a'),
+        pairLabelA: document.getElementById('pair-label-a'),
+        pairDotB: document.getElementById('pair-dot-b'),
+        pairLabelB: document.getElementById('pair-label-b'),
+        btnPairClose: document.getElementById('btn-pair-close'),
         treatBar: document.getElementById('treat-bar'),
         toolbar: document.getElementById('hud-toolbar'),
         btnTreat: document.getElementById('btn-treat'),
         btnHerd: document.getElementById('btn-herd'),
         btnScenery: document.getElementById('btn-scenery'),
+        btnGuide: document.getElementById('btn-guide'),
         btnCollapse: document.getElementById('btn-collapse'),
         collapseIcon: document.getElementById('collapse-icon'),
         btnTreatDone: document.getElementById('btn-treat-done'),
@@ -42,6 +57,7 @@
         btnDrawerClose: document.getElementById('btn-drawer-close'),
         panelHerd: document.getElementById('panel-herd'),
         panelScenery: document.getElementById('panel-scenery'),
+        panelGuide: document.getElementById('panel-guide'),
 
         herdCountLabel: document.getElementById('herd-count-label'),
         btnAddHorse: document.getElementById('btn-add-horse'),
@@ -170,7 +186,14 @@
 
     _bindEvents() {
       // Stop canvas clicks from firing when clicking UI controls
-      const uiRoots = [this.el.toolbar, this.el.drawer, this.el.pill, this.el.treatBar];
+      const uiRoots = [
+        this.el.toolbar,
+        this.el.drawer,
+        this.el.pill,
+        this.el.pairPickBar,
+        this.el.pairPill,
+        this.el.treatBar,
+      ];
       for (let i = 0; i < uiRoots.length; i++) {
         uiRoots[i].addEventListener('pointerdown', (e) => e.stopPropagation());
       }
@@ -193,6 +216,7 @@
 
       this.el.btnHerd.addEventListener('click', () => this.toggleDrawer('herd'));
       this.el.btnScenery.addEventListener('click', () => this.toggleDrawer('scenery'));
+      this.el.btnGuide.addEventListener('click', () => this.toggleDrawer('guide'));
       this.el.btnDrawerClose.addEventListener('click', () => this.closeDrawer());
 
       this.el.btnCollapse.addEventListener('click', () => {
@@ -211,14 +235,20 @@
           const hr = this.app.herd.getSelectedHorse();
           const act = btn.dataset.action;
           if (act === 'close') {
-            this.app.herd.selectedHorseId = null;
-            this.hideHorsePill();
+            this.pairingMode = false;
+            this.app.herd.clearSelection();
+            this.hideSelectionBars();
             return;
           }
           if (!hr) return;
-          if (act === 'idle' || act === 'walk' || act === 'trot' || act === 'gallop') {
+          if (act === 'pair') {
+            if (this.app.herd.horses.length >= 2) {
+              this.pairingMode = true;
+              this.updateSelectionBars();
+            }
+          } else if (act === 'idle' || act === 'walk' || act === 'trot' || act === 'gallop') {
             this.app.herd.setHorseGait(hr, act);
-            this.updateHorsePillState(hr);
+            this.updateSelectionBars();
           } else if (act === 'flip') {
             this.app.herd.flipHorse(hr);
           } else if (act === 'pet') {
@@ -231,6 +261,39 @@
         });
       });
 
+      // Pick-2nd-horse prompt buttons
+      this.el.btnPairNearest.addEventListener('click', () => {
+        const first = this.app.herd.getSelectedHorse();
+        const mate = this.app.herd.findNearestCompanion(first);
+        if (first && mate) {
+          this.app.herd.pairWithHorse(mate);
+          this.pairingMode = false;
+          this.updateSelectionBars();
+        }
+      });
+
+      this.el.btnPairCancel.addEventListener('click', () => {
+        this.pairingMode = false;
+        this.updateSelectionBars();
+      });
+
+      // Pair interaction buttons (Greet, Nuzzle, Graze, Play, Chase, Race)
+      this.el.pairPill.querySelectorAll('[data-social]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pair = this.app.herd.getSelectedPair();
+          if (!pair) return;
+          const kind = btn.dataset.social;
+          this.app.herd.triggerPairInteraction(pair[0], pair[1], kind, true);
+          this.updateSelectionBars();
+        });
+      });
+
+      this.el.btnPairClose.addEventListener('click', () => {
+        this.pairingMode = false;
+        this.app.herd.clearSelection();
+        this.hideSelectionBars();
+      });
+
       // Add / Remove horse (1 to 5)
       this.el.btnAddHorse.addEventListener('click', () => {
         if (this.app.state.horses.length >= 5) return;
@@ -240,7 +303,7 @@
         this.app.state.horses.push(cfg);
         this.editingHorseIndex = this.app.state.horses.length - 1;
         this.app.onStateChanged();
-        this.app.herd.selectedHorseId = cfg.id;
+        this.app.herd.selectSingleHorse(this.app.herd.getHorseById(cfg.id));
         this.refreshHerdPanel();
       });
 
@@ -464,8 +527,9 @@
       this.app.treats.setMode(active);
       if (active) {
         this.closeDrawer();
-        this.app.herd.selectedHorseId = null;
-        this.hideHorsePill();
+        this.pairingMode = false;
+        this.app.herd.clearSelection();
+        this.hideSelectionBars();
       }
       this.el.btnTreat.classList.toggle('active', active);
       this.el.treatBar.classList.toggle('hidden', !active);
@@ -489,19 +553,27 @@
       this.el.drawer.classList.remove('hidden');
       this.el.panelHerd.classList.toggle('hidden', which !== 'herd');
       this.el.panelScenery.classList.toggle('hidden', which !== 'scenery');
-      this.el.drawerTitle.textContent = which === 'herd' ? 'Herd & Horse Styling' : 'Scenery & Mood';
+      this.el.panelGuide.classList.toggle('hidden', which !== 'guide');
+      const titles = {
+        herd: 'Herd & Horse Styling',
+        scenery: 'Scenery & Mood',
+        guide: 'Quick Guide',
+      };
+      this.el.drawerTitle.textContent = titles[which] || 'Cozy Pasture';
       this.el.btnHerd.classList.toggle('active', which === 'herd');
       this.el.btnScenery.classList.toggle('active', which === 'scenery');
+      this.el.btnGuide.classList.toggle('active', which === 'guide');
       if (which === 'herd') this.refreshHerdPanel();
-      else this.refreshSceneryPanel();
+      else if (which === 'scenery') this.refreshSceneryPanel();
     }
 
     closeDrawer() {
       this.activeDrawer = null;
       this.closeColorPicker();
       this.el.drawer.classList.add('hidden');
-      this.el.btnHerd.classList.remove('active', false);
-      this.el.btnScenery.classList.remove('active', false);
+      this.el.btnHerd.classList.remove('active');
+      this.el.btnScenery.classList.remove('active');
+      this.el.btnGuide.classList.remove('active');
     }
 
     openColorPicker(context, label, initialHex) {
@@ -585,7 +657,8 @@
       if (!visible) {
         this.closeDrawer();
         this.setTreatMode(false);
-        this.hideHorsePill();
+        this.pairingMode = false;
+        this.hideSelectionBars();
       }
     }
 
@@ -617,7 +690,8 @@
           `<span>${h.name}</span>`;
         tab.addEventListener('click', () => {
           this.editingHorseIndex = i;
-          this.app.herd.selectedHorseId = h.id;
+          this.pairingMode = false;
+          this.app.herd.selectSingleHorse(this.app.herd.getHorseById(h.id));
           this.closeColorPicker();
           this.refreshHerdPanel();
         });
@@ -698,14 +772,69 @@
       this.el.btnToggleAutonomy.classList.toggle('active', !!sc.autonomousHerd);
     }
 
-    updateHorsePill(horse) {
-      if (!horse || this.app.treats.modeActive || this.el.toolbar.classList.contains('hidden')) {
-        this.hideHorsePill();
+    updateSelectionBars() {
+      if (this.app.treats.modeActive || this.el.toolbar.classList.contains('hidden')) {
+        this.hideSelectionBars();
         return;
       }
-      // Docked steadily at bottom-center so controls never run away when the horse moves!
+
+      const pair = this.app.herd.getSelectedPair();
+      const first = this.app.herd.getSelectedHorse();
+
+      if (!first) {
+        this.pairingMode = false;
+        this.hideSelectionBars();
+        return;
+      }
+
+      // If herd dropped down to 1 horse, exit pairing mode cleanly
+      if (this.app.herd.horses.length < 2) {
+        this.pairingMode = false;
+      }
+
+      if (pair) {
+        this.pairingMode = false;
+        this.el.pill.classList.add('hidden');
+        this.el.pairPickBar.classList.add('hidden');
+        this.el.pairPill.classList.remove('hidden');
+
+        this.el.pairDotA.style.background = pair[0].config.coat;
+        this.el.pairLabelA.textContent = pair[0].config.name;
+        this.el.pairDotB.style.background = pair[1].config.coat;
+        this.el.pairLabelB.textContent = pair[1].config.name;
+
+        const activeKind =
+          pair[0].social && pair[0].social.partnerId === pair[1].config.id
+            ? pair[0].social.kind
+            : null;
+        this.el.pairPill.querySelectorAll('[data-social]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.social === activeKind);
+        });
+        return;
+      }
+
+      if (this.pairingMode) {
+        this.el.pill.classList.add('hidden');
+        this.el.pairPill.classList.add('hidden');
+        this.el.pairPickBar.classList.remove('hidden');
+        this.el.pickDotA.style.background = first.config.coat;
+        this.el.pickLabelA.textContent = first.config.name;
+        return;
+      }
+
+      // Single selected horse bar
+      this.el.pairPickBar.classList.add('hidden');
+      this.el.pairPill.classList.add('hidden');
       this.el.pill.classList.remove('hidden');
-      this.updateHorsePillState(horse);
+
+      const canPair = this.app.herd.horses.length >= 2;
+      this.el.pillPairDivider.classList.toggle('hidden', !canPair);
+      this.el.btnStartPair.classList.toggle('hidden', !canPair);
+      this.updateHorsePillState(first);
+    }
+
+    updateHorsePill(horse) {
+      this.updateSelectionBars();
     }
 
     updateHorsePillState(horse) {
@@ -719,8 +848,14 @@
       });
     }
 
-    hideHorsePill() {
+    hideSelectionBars() {
       this.el.pill.classList.add('hidden');
+      this.el.pairPickBar.classList.add('hidden');
+      this.el.pairPill.classList.add('hidden');
+    }
+
+    hideHorsePill() {
+      this.hideSelectionBars();
     }
   }
 

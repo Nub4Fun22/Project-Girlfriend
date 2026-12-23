@@ -130,6 +130,38 @@ html, body {
   color: var(--text-muted);
 }
 
+.pill-btn.pair-trigger {
+  background: rgba(242, 157, 179, 0.16);
+  border-color: rgba(242, 157, 179, 0.52);
+  color: #ffdce6;
+}
+
+.pill-btn.pair-trigger:hover {
+  background: rgba(242, 157, 179, 0.28);
+}
+
+.pair-pill {
+  border-color: rgba(242, 157, 179, 0.58);
+}
+
+.pill-horse-dot.rose {
+  border-color: rgba(242, 157, 179, 0.9);
+}
+
+.pair-amp {
+  font-size: 11px;
+  color: rgba(242, 157, 179, 0.85);
+  font-weight: 600;
+  padding: 0 2px;
+}
+
+.pair-prompt-text {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding-right: 4px;
+  white-space: nowrap;
+}
+
 /* ==================== Active Treat Bar ==================== */
 .treat-bar {
   position: fixed;
@@ -275,6 +307,21 @@ html, body {
   justify-content: center;
   font-size: 18px;
   color: var(--text-muted);
+}
+
+.hud-help-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-muted);
+  border-color: rgba(255, 245, 232, 0.14);
+}
+
+.hud-help-btn:hover {
+  color: var(--text-main);
 }
 
 /* ==================== Customization Drawer ==================== */
@@ -764,4 +811,54 @@ html, body {
   right: 0;
   bottom: 0;
   height: 11px;
+}
+
+/* Quick Guide Cards */
+.guide-card {
+  background: rgba(255, 245, 232, 0.05);
+  border: 1px solid rgba(255, 245, 232, 0.11);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-card-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffe8cc;
+  letter-spacing: 0.01em;
+}
+
+.guide-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.guide-list li {
+  position: relative;
+  padding-left: 11px;
+}
+
+.guide-list li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+}
+
+.guide-list strong {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.guide-list em {
+  color: #ffe8cc;
+  font-style: normal;
 }

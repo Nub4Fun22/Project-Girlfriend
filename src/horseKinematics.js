@@ -98,6 +98,8 @@
     const pet = clamp(horse.petAmount, 0, 1);
     const socialGreet = clamp(horse.socialGreetAmount || 0, 0, 1);
     const socialNuzzle = clamp(horse.socialNuzzleAmount || 0, 0, 1);
+    const socialPlay = clamp(horse.socialPlayAmount || 0, 0, 1);
+    const socialPlayPhase = horse.socialPlayPhase || 0;
     const chewPhase = horse.chewPhase || 0;
 
     // Detect if reaching low (ground treat or grazing) for realistic split front-leg stance
@@ -114,18 +116,22 @@
     const walkBob = Math.sin(phase * Math.PI * 4 - 0.5) * 2.1;
     const trotBob = Math.sin(phase * Math.PI * 4 - 0.8) * 5.2 - 1.5;
     const gallopBob = Math.sin(phase * Math.PI * 2 - 0.35) * 9.5 - 4.5;
+    const playLiftWave = Math.max(0, Math.sin(socialPlayPhase));
+    const playBob = -playLiftWave * 4.5 * socialPlay;
     const bodyBob =
       wStand * (breath * 0.65) +
       wWalk * walkBob +
       wTrot * trotBob +
-      wGallop * gallopBob;
+      wGallop * gallopBob +
+      playBob;
 
     const walkPitch = Math.sin(phase * Math.PI * 2) * 0.015;
     const trotPitch = Math.sin(phase * Math.PI * 4) * 0.025;
     const gallopPitch = Math.cos(phase * Math.PI * 2 - 0.45) * 0.105;
     const lowPitch = lowReach * 0.045;
+    const playPitch = -playLiftWave * 0.085 * socialPlay; // proud playful chest lift!
     const bodyPitch =
-      wWalk * walkPitch + wTrot * trotPitch + wGallop * gallopPitch + lowPitch;
+      wWalk * walkPitch + wTrot * trotPitch + wGallop * gallopPitch + lowPitch + playPitch;
 
     const torsoCx = 0;
     const torsoCy = -87 + bodyBob;
@@ -234,21 +240,31 @@
       );
 
       const standDx = def.grazeDx * lowReach + (def.isFar ? -2 : 2) * (1 - lowReach);
-      const dx =
+      let dx =
         wStand * standDx +
         wWalk * wk.dx +
         wTrot * tr.dx +
         wGallop * gl.dx;
 
-      const lift =
+      let lift =
         wWalk * wk.lift +
         wTrot * tr.lift +
         wGallop * gl.lift;
 
-      const pasternFlex =
+      let pasternFlex =
         wWalk * wk.pasternFlex +
         wTrot * tr.pasternFlex +
         wGallop * gl.pasternFlex;
+
+      // Playful prance / proud greeting foreleg paw!
+      if (socialPlay > 0.01 && def.key === 'nearFront') {
+        const pawArc = playLiftWave * socialPlay;
+        dx += pawArc * 20;
+        lift = Math.max(lift, pawArc * 27);
+        pasternFlex += pawArc * 0.72;
+      } else if (socialPlay > 0.01 && def.key === 'farFront') {
+        dx -= playLiftWave * socialPlay * 5;
+      }
 
       const hoofX = def.restX + dx;
       const hoofY = -lift;
@@ -368,6 +384,14 @@
       pollOffY = lerp(pollOffY, -4 + nuzzleWave, socialNuzzle);
     }
 
+    // 3b. Social playful prance / joyful play-bow greeting
+    if (socialPlay > 0.001) {
+      const toss = playLiftWave * socialPlay;
+      const playNod = Math.sin(socialPlayPhase * 2) * 3.5 * socialPlay;
+      pollOffX = lerp(pollOffX, 37 + toss * 6, socialPlay);
+      pollOffY = lerp(pollOffY, -42 - toss * 10 + playNod, socialPlay);
+    }
+
     // 4. Two-stage Treat Eating:
     //    Stage A (eatReach): Anatomically constrained reach to exact treat local coords (ground OR hand!)
     //    Stage B (eatChew):  Lifted contented head gently chewing while looking warmly at the viewer!
@@ -422,7 +446,7 @@
     // Neck crest & throat control points (smooth arched equine neck, adapting cleanly when dipping low!)
     const neckDipT = clamp((poll.y - withers.y) / 72, 0, 1);
     const archBoost =
-      wTrot * 9 + wStand * 5 + pet * 4 - wGallop * 6 - neckDipT * 10 - socialGreet * 4;
+      wTrot * 9 + wStand * 5 + pet * 4 + socialPlay * 11 - wGallop * 6 - neckDipT * 10 - socialGreet * 4;
     const neckCrestCtrl = {
       x: lerp(withers.x, poll.x, 0.48) - archBoost * 0.32 + neckDipT * 6,
       y: lerp(withers.y, poll.y, 0.48) - 10 - archBoost,
@@ -446,6 +470,9 @@
     }
     if (socialNuzzle > 0.001) {
       headPitch = lerp(headPitch, 1.18 + Math.sin(time * 4.2 + horse.seed) * 0.08, socialNuzzle);
+    }
+    if (socialPlay > 0.001) {
+      headPitch = lerp(headPitch, 1.12 - playLiftWave * 0.24, socialPlay);
     }
     if (eatReach > 0.001) {
       headPitch = lerp(headPitch, eatHeadPitch + Math.sin(chewPhase * Math.PI * 2) * 0.05, eatReach);
@@ -483,6 +510,7 @@
       eatReach * 0.3 +
       eatChew * 0.12 +
       socialGreet * 0.32 +
+      socialPlay * 0.34 +
       socialNuzzle * -0.1 +
       pet * -0.14 +
       faceTurn * 0.16;
@@ -491,9 +519,9 @@
     const earTwitchFar =
       Math.cos(time * 1.3 + horse.seed * 1.1) * 0.06 - (horse.earTwitch || 0) * 0.5;
 
-    const nostrilFlare = clamp(wGallop * 0.75 + eatReach * 0.4 + socialGreet * 0.35, 0, 1);
+    const nostrilFlare = clamp(wGallop * 0.75 + eatReach * 0.4 + socialGreet * 0.35 + socialPlay * 0.5, 0, 1);
 
-    const tailLift = wTrot * 0.42 + wGallop * 0.78 + pet * 0.16 + socialGreet * 0.14;
+    const tailLift = wTrot * 0.42 + wGallop * 0.78 + pet * 0.16 + socialGreet * 0.14 + socialPlay * 0.62;
     const tailSwish =
       Math.sin(time * (2.0 + g * 4.5) + horse.seed) * (0.14 + g * 0.18) +
       (horse.tailSwishBoost || 0);

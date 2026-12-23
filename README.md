@@ -1,4 +1,4 @@
-# 🐴 Project-Girlfriend — Cozy Pasture (v0.1)
+# 🐴 Project-Girlfriend — Cozy Pasture (v0.2)
 
 A special interactive desktop wallpaper surprise made for my girlfriend for December 28th! :D
 
@@ -10,12 +10,20 @@ Designed to work directly with **Lively Wallpaper** (and **Wallpaper Engine**), 
 ## 🚀 Features
 * **Realistic Procedural Horses & Gaits:** Anatomically proportioned 2D horses with smooth speed-driven transitions between **Idle/Grazing**, **Walk (4-beat)**, **Trot (2-beat)**, and **Gallop (3-beat + suspension)**, flowing manes and tails, and expressive 3/4 faces that turn warmly toward you.
 * **Direct Desktop Controls:**
-  * **Click any horse** to select it and use the steady bottom-center control bar (`Idle`, `Walk`, `Trot`, `Gallop`, `Flip`, `Pet`, or jump to `Style`), while a soft golden ring and name badge highlight your chosen horse.
+  * **Click any horse** to select it and use the steady bottom-center control bar (`Idle`, `Walk`, `Trot`, `Gallop`, `Flip`, `Pet`, `Style`, or `Pair`), while a soft golden ring and name badge highlight your chosen horse.
+  * **Pair 2 Horses to Interact:** Click **Pair** on a selected horse's bar and click a 2nd horse (or click **Nearest Friend**, or `Shift+Click` a 2nd horse) to open the Pair Interaction Bar and trigger interactions on demand. Clicking empty meadow while paired calls both horses over together.
   * **Click empty meadow** to gently call your selected (or nearest) horse over to that spot.
   * **Give a Treat (🥕 / 🍎 / 🍬):** Open **Treat** mode from the bottom-right toolbar to hand-feed a carrot, apple, or sugar cube right from your cursor, or click the meadow to drop treats for the herd to trot over, take bites, and lift their heads to chew happily.
-* **Living Herd Social Interactions:** Horses naturally interact with one another — walking up for gentle **nose-to-nose greetings**, sharing cozy **neck nuzzles**, and breaking into **playful companion trots and gallops** together.
+* **Living Herd Social Interactions (6 Behaviors):** Horses interact both on demand (when paired) and naturally on their own:
+  * **Greet** (gentle nose-to-nose greeting with perked ears & hearts)
+  * **Nuzzle** (cozy mutual neck grooming with closed-eye smiles)
+  * **Graze** (peaceful side-by-side meadow grazing)
+  * **Play** (alternating proud arched-neck prances & foreleg paws)
+  * **Chase** (joyful tag across the meadow, swapping leader & chaser roles)
+  * **Race** (synchronized side-by-side gallop neck-and-neck across the screen)
 * **Custom Herd (1–5 Horses):** Add or remove up to 5 horses, **rename each horse** (via typing, randomizer, or one-click name ideas), and customize **Coat**, **Mane**, **Tail**, **Hooves**, **Eyes**, **Face Markings** (Star, Stripe, Blaze, Snip), **Leg Markings** (Coronets, Socks, Stockings), **Coat Patterns** (Solid, Dapples, Pinto, Appaloosa), and **Size** — using curated realistic/fantasy presets or a click-friendly inline color picker.
 * **Cozy Scenery & Moods:** Switch between **Sunny Meadow**, **Golden Hour**, **Starry Night** (with fireflies), **Cozy Winter** (gentle snowfall), and **Pastel Blossom**, or customize the sky, horizon, and meadow colors freely.
+* **Built-In Quick Guide (`?`):** Tap the **`?`** button on the bottom-right toolbar anytime to open an in-wallpaper guide explaining horse controls, pairing, treats, and customization.
 * **Auto-Save & Wallpaper-Friendly:** Automatically saves your custom herd and scene locally, and pauses rendering when hidden or when fullscreen apps/games run.
 
 ## 🛠️ Running as a Live Wallpaper

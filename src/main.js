@@ -113,11 +113,33 @@
           return;
         }
 
-        // 2. Normal mode: click horse -> select & show floating action pill (Option 1!)
+        // 2. Normal mode: click horse -> select single horse or pair 2 horses!
         const hit = this.herd.hitTest(x, y);
         if (hit) {
-          this.herd.selectedHorseId = hit.config.id;
-          // If Herd drawer is open, sync editing tab to clicked horse too
+          // Clicking a 2nd horse while in Pair Picker mode (or Shift+Click) pairs them!
+          if ((this.ui.pairingMode || e.shiftKey) && this.herd.selectedHorseId) {
+            if (hit.config.id === this.herd.selectedHorseId) {
+              this.ui.pairingMode = false;
+              this.herd.pairedHorseId = null;
+            } else {
+              this.herd.pairWithHorse(hit);
+              this.ui.pairingMode = false;
+            }
+            this.ui.updateSelectionBars();
+            return;
+          }
+
+          // If a pair is already active and user clicks a 3rd horse, swap the 2nd horse smoothly!
+          const currentPair = this.herd.getSelectedPair();
+          if (currentPair && hit.config.id !== this.herd.selectedHorseId && hit.config.id !== this.herd.pairedHorseId) {
+            this.herd.pairWithHorse(hit);
+            this.ui.updateSelectionBars();
+            return;
+          }
+
+          this.ui.pairingMode = false;
+          this.herd.selectSingleHorse(hit);
+          // Sync Herd drawer editing tab to clicked horse
           const idx = this.state.horses.findIndex((c) => c.id === hit.config.id);
           if (idx >= 0) {
             this.ui.editingHorseIndex = idx;
@@ -125,23 +147,30 @@
               this.ui.refreshHerdPanel();
             }
           }
-          this.ui.updateHorsePill(hit);
+          this.ui.updateSelectionBars();
           return;
         }
 
-        // 3. Click empty meadow -> gently guide selected (or nearest) horse over there!
+        // 3. Click empty meadow -> gently guide paired horses OR selected/nearest horse over there!
         if (y >= this.scenery.getHorizonY() - 10) {
+          const clampedY = clamp(y, bounds.top, bounds.bottom);
+          const pair = this.herd.getSelectedPair();
+          if (pair) {
+            this.herd.callPairTo(pair[0], pair[1], x, clampedY);
+            this.particles.spawnMeadowRipple(x, clampedY);
+            return;
+          }
           const targetHorse =
             this.herd.getSelectedHorse() || this.herd.findNearestHorse(x, y);
           if (targetHorse) {
-            const clampedY = clamp(y, bounds.top, bounds.bottom);
             this.herd.callHorseTo(targetHorse, x, clampedY);
             this.particles.spawnMeadowRipple(x, clampedY);
           }
         } else {
-          // Clicking sky softly dismisses selection pill & open drawers
-          this.herd.selectedHorseId = null;
-          this.ui.hideHorsePill();
+          // Clicking sky softly dismisses selection & open drawers
+          this.ui.pairingMode = false;
+          this.herd.clearSelection();
+          this.ui.hideSelectionBars();
           if (this.ui.activeDrawer) {
             this.ui.closeDrawer();
           }
@@ -228,13 +257,8 @@
       this.herd.update(dt, this.time, this.pointer, this.state.scenery, theme);
       this.particles.update(dt, this.time, this.state.scenery.ambientParticles);
 
-      // Keep floating horse pill synced smoothly above the selected horse
-      const selected = this.herd.getSelectedHorse();
-      if (selected) {
-        this.ui.updateHorsePill(selected);
-      } else {
-        this.ui.hideHorsePill();
-      }
+      // Keep bottom-center horse / pair control bars cleanly synced
+      this.ui.updateSelectionBars();
 
       // Render frame
       const ctx = this.ctx;

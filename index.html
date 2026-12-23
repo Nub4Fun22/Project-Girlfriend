@@ -22,7 +22,37 @@
     <button class="pill-btn icon-only" data-action="flip" title="Turn Around">⇄</button>
     <button class="pill-btn icon-only" data-action="pet" title="Pet Horse">♥</button>
     <button class="pill-btn icon-only" data-action="style" title="Customize Horse">✦</button>
+    <div class="pill-divider" id="pill-pair-divider"></div>
+    <button class="pill-btn pair-trigger" id="btn-start-pair" data-action="pair" title="Pair with a 2nd horse to interact">Pair</button>
     <button class="pill-btn icon-only subtle" data-action="close" title="Deselect">✕</button>
+  </div>
+
+  <!-- Pick-2nd-horse prompt bar -->
+  <div id="pair-pick-bar" class="floating-pill pair-pill hidden" role="toolbar" aria-label="Pick Companion Horse">
+    <span class="pill-horse-dot" id="pick-dot-a"></span>
+    <span class="pill-horse-label" id="pick-label-a">Willow</span>
+    <span class="pair-prompt-text">+ click a 2nd horse to interact</span>
+    <div class="pill-divider"></div>
+    <button class="pill-btn pair-trigger" id="btn-pair-nearest" title="Pair with nearest herd mate">Nearest Friend</button>
+    <button class="pill-btn subtle" id="btn-pair-cancel">Cancel</button>
+  </div>
+
+  <!-- Docked bottom-center Pair Interaction Bar (2 selected horses!) -->
+  <div id="pair-action-pill" class="floating-pill pair-pill hidden" role="toolbar" aria-label="Pair Interactions">
+    <span class="pill-horse-dot" id="pair-dot-a"></span>
+    <span class="pill-horse-label" id="pair-label-a">Willow</span>
+    <span class="pair-amp">&amp;</span>
+    <span class="pill-horse-dot rose" id="pair-dot-b"></span>
+    <span class="pill-horse-label" id="pair-label-b">Clover</span>
+    <div class="pill-divider"></div>
+    <button class="pill-btn" data-social="greet" title="Nose-to-nose greeting">Greet</button>
+    <button class="pill-btn" data-social="nuzzle" title="Gentle mutual neck nuzzle">Nuzzle</button>
+    <button class="pill-btn" data-social="grazeTogether" title="Graze peacefully together">Graze</button>
+    <button class="pill-btn" data-social="playBow" title="Playful prance &amp; paw greeting">Play</button>
+    <button class="pill-btn" data-social="chase" title="Playful chase across the meadow">Chase</button>
+    <button class="pill-btn" data-social="race" title="Side-by-side gallop race">Race</button>
+    <div class="pill-divider"></div>
+    <button class="pill-btn icon-only subtle" id="btn-pair-close" title="Clear Pair Selection">✕</button>
   </div>
 
   <!-- Active Treat banner hint -->
@@ -51,6 +81,7 @@
         <span class="hud-icon">🌄</span>
         <span class="hud-label">Scene</span>
       </button>
+      <button class="hud-btn hud-help-btn" id="btn-guide" title="Quick Guide" aria-label="Quick Guide">?</button>
     </div>
     <button class="hud-btn hud-collapse-btn" id="btn-collapse" title="Hide / Show Controls">
       <span id="collapse-icon">›</span>
@@ -243,6 +274,44 @@
             Natural Herd Wandering
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- QUICK GUIDE PANEL -->
+    <div id="panel-guide" class="drawer-body hidden">
+      <div class="guide-card">
+        <div class="guide-card-title">🐴 Controlling a Horse</div>
+        <ul class="guide-list">
+          <li><strong>Click any horse</strong> to open its bottom control bar (Idle, Walk, Trot, Gallop, ⇄ Flip, ♥ Pet, or ✦ Style).</li>
+          <li><strong>Click empty grass</strong> to call your selected (or nearest) horse over.</li>
+          <li><strong>Click the sky</strong> to clear selection and close panels.</li>
+        </ul>
+      </div>
+
+      <div class="guide-card">
+        <div class="guide-card-title">🤝 Pairing Two Horses</div>
+        <ul class="guide-list">
+          <li>Select a horse, tap <strong>Pair</strong>, then click a 2nd horse — or tap <strong>Nearest Friend</strong> (you can also <strong>Shift+Click</strong> a 2nd horse).</li>
+          <li>Trigger <strong>Greet</strong>, <strong>Nuzzle</strong>, <strong>Graze</strong>, <strong>Play</strong>, <strong>Chase</strong>, or <strong>Race</strong> right from the pair bar.</li>
+          <li>Click the meadow while paired to call both horses together. Horses also socialize on their own!</li>
+        </ul>
+      </div>
+
+      <div class="guide-card">
+        <div class="guide-card-title">🥕 Giving Treats</div>
+        <ul class="guide-list">
+          <li>Open <strong>Treat</strong> and pick a <strong>Carrot</strong>, <strong>Apple</strong>, or <strong>Sugar Cube</strong>.</li>
+          <li>Hold a treat near a horse's muzzle to hand-feed, or click the grass to drop treats for the herd.</li>
+        </ul>
+      </div>
+
+      <div class="guide-card">
+        <div class="guide-card-title">🎨 Herd &amp; Scenery</div>
+        <ul class="guide-list">
+          <li><strong>Herd:</strong> Keep <strong>1–5 horses</strong>, rename them (type or tap <em>Name Ideas</em>), pick coat presets, or customize colors &amp; markings.</li>
+          <li><strong>Scene:</strong> Switch between 5 cozy moods or tint the sky, horizon, and meadow freely.</li>
+          <li>Tap <strong>›</strong> on the toolbar anytime to tuck controls away. Your horses save automatically!</li>
+        </ul>
       </div>
     </div>
   </aside>

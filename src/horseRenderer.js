@@ -999,7 +999,7 @@
   /**
    * Main procedural realistic horse renderer.
    */
-  function drawHorse(ctx, horse, pose, theme, time, isSelected, isHovered) {
+  function drawHorse(ctx, horse, pose, theme, time, selectionRole, isHovered) {
     const config = horse.config;
     const palette = horse.palette;
 
@@ -1023,11 +1023,19 @@
     );
     ctx.fill();
 
-    if (isSelected || isHovered) {
-      ctx.strokeStyle = isSelected
-        ? 'rgba(255, 224, 166, 0.72)'
-        : 'rgba(255, 244, 218, 0.38)';
-      ctx.lineWidth = isSelected ? 2.4 : 1.5;
+    // Warm golden halo for primary selected horse, soft rose-gold halo for paired 2nd horse!
+    if (selectionRole || isHovered) {
+      let ringColor = 'rgba(255, 244, 218, 0.38)';
+      let ringWidth = 1.5;
+      if (selectionRole === 'primary') {
+        ringColor = 'rgba(246, 198, 132, 0.82)';
+        ringWidth = 2.5;
+      } else if (selectionRole === 'secondary') {
+        ringColor = 'rgba(242, 157, 179, 0.84)';
+        ringWidth = 2.5;
+      }
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = ringWidth;
       ctx.beginPath();
       ctx.ellipse(-3, 2, 66, 13, 0, 0, Math.PI * 2);
       ctx.stroke();
