@@ -26,9 +26,9 @@ Designed to work directly with **Lively Wallpaper** (and **Wallpaper Engine**), 
 * **Fully Customizable Horse Equipment, Accessories & Big Eyes:** Equip and individually customize **Saddles** (`English` / `Western`, Leather, Pad, Trim & `Gold`/`Silver`/`Rose Gold` hardware), **Bridles** (`Classic Bridle` / `Pasture Halter`, Straps, Reins, Jewel & hardware), **Leg Wraps** (`Polo Wraps` / `Splint Boots`, `All 4`/`Front`/`Hind`, Wrap & Strap colors), **Cozy Blankets** (`Plaid`/`Solid`/`Hearts`/`Stars`/`Stripes`, Fabric, Pattern & Fleece Trim), **Crowns** (`Daisies` / `Roses` / `Golden Tiara`), and **Ribbons** (`Satin Bows` / `Show Braids`, `Mane & Tail`/`Mane`/`Tail`). Plus customize the cursor-tracking **Big Eyes** meme mode (**Normal / Huge / MEGA**, **Classic / Bloodshot / Hearts / Googly**, and custom **Pupil/Iris** color!).
 * **Bond & Golden Carrots:** Build each horse's **Bond** (`♥`) by petting and feeding treats, and watch for rare shimmering **Golden Carrots**.
 * **Interactive Meadow & Wildlife:** Click the **Apple Tree** to shake ripe apples onto the grass, enjoy all **6 cozy moods** (including **Cozy Rain** with after-rain **rainbows**), enable **Real Clock Sky** (live time-of-day sync), and watch for meadow **butterflies landing on noses**, fence **songbirds**, and distant **bird flocks**.
-* **Hidden Name Secrets & Romantic Fireworks:** Try naming horses special words (including `Unicorn`, `Pegasus`, `Rainbow`, and personal surprises!) to unlock hidden visuals, romantic sky lanterns, glowing calligraphy, and heart-shaped fireworks!
+* **Hidden Name Secrets, Romantic Fireworks & Polaroid Photo Slideshow:** Try naming horses special words (including `Unicorn`, `Pegasus`, `Rainbow`, and personal surprises!) to unlock hidden visuals, romantic sky lanterns, glowing calligraphy, heart-shaped fireworks, and a **Polaroid photo slideshow** that picks **5 random photos** per celebration from your local `Photos/` folder (using a no-repeat shuffled deck that adapts cleanly to portrait and landscape photos).
 * **Built-In Quick Guide (`?`):** Tap the **`?`** button on the bottom-right toolbar anytime to open an in-wallpaper guide explaining horse controls, pairing, treats, and customization.
-* **Auto-Save & Wallpaper-Friendly:** Automatically saves your custom herd and scene locally, and pauses rendering when hidden or when fullscreen apps/games run.
+* **Auto-Save, Taskbar-Safe & Wallpaper-Friendly:** Automatically saves your custom herd and scene locally, keeps all bottom controls (Treat bar, horse/pair bars, toolbar, and drawer) cleanly above the Windows taskbar in Lively Wallpaper, and pauses rendering when hidden or when fullscreen apps/games run.
 
 ## 🛠️ Running as a Live Wallpaper
 
@@ -47,3 +47,10 @@ Designed to work directly with **Lively Wallpaper** (and **Wallpaper Engine**), 
 
 ### Option 3: Quick Browser Preview
 Simply open `index.html` directly in any modern browser (Edge, Chrome, Firefox) — no server or build step needed.
+
+## 📸 Adding Custom Photos (Optional)
+1. Drop as many photos as you want (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.bmp`, any filenames) into the **`Photos/`** folder.
+2. Double-click **`update_photos.bat`** to update `Photos/manifest.js`.
+3. Reload the wallpaper in Lively Wallpaper (if already imported in Lively, right-click Cozy Pasture → **Open File Location**, add your photos & run `update_photos.bat` there, then re-select the wallpaper).
+
+`Photos/` image files stay private and local-only via `.gitignore`. See **`README.txt`** for full details.
