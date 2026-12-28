@@ -1,4 +1,4 @@
-# 🐴 Project-Girlfriend — Cozy Pasture (v0.5)
+# 🐴 Project-Girlfriend — Cozy Pasture (v0.6)
 
 A special interactive desktop wallpaper surprise made for my girlfriend for December 28th! :D
 
