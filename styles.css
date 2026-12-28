@@ -11,6 +11,8 @@
   --radius-lg: 18px;
   --radius-md: 12px;
   --radius-sm: 9px;
+  /* Keeps all bottom controls cleanly above the Windows Taskbar in Lively Wallpaper */
+  --taskbar-safe: 68px;
 }
 
 * {
@@ -49,10 +51,118 @@ html, body {
   display: none !important;
 }
 
+/* ==================== Romantic Kiss Photo Transition Overlay ==================== */
+.kiss-photo-stage {
+  position: fixed;
+  top: 25.5vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(46vw, 520px);
+  height: min(37vh, 340px);
+  z-index: 22;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+
+.kiss-photo-stage.visible {
+  opacity: 1;
+}
+
+.polaroid-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.polaroid-slide {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 9px 9px 26px 9px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fffdf9 0%, #f8f0e7 100%);
+  box-shadow:
+    0 14px 38px rgba(20, 8, 18, 0.45),
+    0 0 28px rgba(255, 168, 204, 0.42),
+    inset 0 0 0 1px rgba(255, 224, 236, 0.85);
+  opacity: 0;
+  transform: translateY(16px) scale(0.92) rotate(var(--slide-rot, -2deg));
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.polaroid-slide.active {
+  opacity: 1;
+  transform: translateY(0px) scale(1) rotate(var(--slide-rot, -2deg));
+  z-index: 2;
+}
+
+.polaroid-slide.leaving {
+  opacity: 0;
+  transform: translateY(-14px) scale(1.04) rotate(calc(var(--slide-rot, 0deg) * 1.4));
+  z-index: 1;
+}
+
+.polaroid-img-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #22181c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.polaroid-slide img {
+  display: block;
+  max-width: min(34vw, 390px);
+  max-height: min(30vh, 275px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  image-orientation: from-image;
+  transform: scale(1);
+  transition: transform 3.4s ease-out;
+}
+
+.polaroid-slide.active img {
+  transform: scale(1.045);
+}
+
+.polaroid-caption {
+  position: absolute;
+  bottom: 5px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-style: italic;
+  font-size: 11px;
+  color: #8f4d62;
+  letter-spacing: 0.03em;
+}
+
+.polaroid-heart {
+  color: #e86690;
+  font-style: normal;
+}
+
 /* ==================== Docked Selected Horse Control Bar ==================== */
 .floating-pill {
   position: fixed;
-  bottom: 18px;
+  bottom: var(--taskbar-safe);
   left: 50%;
   transform: translateX(-50%);
   z-index: 32;
@@ -176,7 +286,7 @@ html, body {
 /* ==================== Active Treat Bar ==================== */
 .treat-bar {
   position: fixed;
-  bottom: 18px;
+  bottom: var(--taskbar-safe);
   left: 50%;
   transform: translateX(-50%);
   z-index: 35;
@@ -243,7 +353,7 @@ html, body {
 .hud-toolbar {
   position: fixed;
   right: 18px;
-  bottom: 18px;
+  bottom: var(--taskbar-safe);
   z-index: 40;
   display: flex;
   align-items: center;
@@ -339,10 +449,10 @@ html, body {
 .hud-drawer {
   position: fixed;
   right: 18px;
-  bottom: 72px;
+  bottom: calc(var(--taskbar-safe) + 54px);
   z-index: 45;
   width: 312px;
-  max-height: calc(100vh - 96px);
+  max-height: calc(100vh - var(--taskbar-safe) - 72px);
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-lg);
@@ -686,6 +796,14 @@ html, body {
   25% { transform: translateX(-5px); }
   50% { transform: translateX(5px); }
   75% { transform: translateX(-3px); }
+}
+
+/* On narrower displays, lift centered bars above the bottom-right toolbar so they never overlap */
+@media (max-width: 1360px) {
+  .floating-pill,
+  .treat-bar {
+    bottom: calc(var(--taskbar-safe) + 52px);
+  }
 }
 
 /* Coat Presets */

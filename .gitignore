@@ -1,0 +1,9 @@
+# Keep personal photos and generated local photo manifest private (never pushed to GitHub),
+# while keeping the Photos/ folder tracked with a friendly placeholder text file
+Photos/*
+!Photos/add photos here !.txt
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini

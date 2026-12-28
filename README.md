@@ -38,7 +38,7 @@ Designed to work directly with **Lively Wallpaper** (and **Wallpaper Engine**), 
    git clone https://github.com/Nub4Fun22/Project-Girlfriend
    ```
 2. Open **Lively Wallpaper** and click **+ Add Wallpaper**.
-3. Drag and drop the repository folder (or zip it and drop the `.zip`, or select `index.html`) into Lively.
+3. Browse and select **`index.html`** directly from this repository folder.
 4. Make sure mouse interaction is enabled in Lively (**Settings → Wallpaper → Mouse input: On**), and enjoy interacting directly on your desktop!
 
 ### Option 2: Wallpaper Engine

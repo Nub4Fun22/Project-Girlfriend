@@ -1,0 +1,7 @@
+Drop as many photos as you want into this folder!
+(Supports .jpg, .jpeg, .png, .webp, .gif, .bmp - any filenames work.)
+
+After adding photos, go back one folder and double-click "update_photos.bat",
+then reload the wallpaper in Lively Wallpaper.
+
+See README.txt for full instructions.

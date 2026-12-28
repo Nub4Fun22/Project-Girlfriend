@@ -126,7 +126,7 @@
             this.particles.spawnSparkles(muz.x, muz.y, handType === 'goldenCarrot' ? 11 : 7, '#ffeb9e');
             return;
           }
-          const treatY = clamp(y, bounds.top - 8, bounds.bottom + 24);
+          const treatY = clamp(y, bounds.top - 8, bounds.bottom + 8);
           const droppedType = this.treats.dropTreat(clamp(x, 60, this.width - 60), treatY);
           this.particles.spawnSparkles(x, treatY - 6, droppedType === 'goldenCarrot' ? 8 : 4, '#fff2c2');
           return;

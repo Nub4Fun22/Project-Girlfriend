@@ -172,7 +172,7 @@
     getPastureBounds() {
       return {
         top: this.height * 0.63,
-        bottom: this.height * 0.9,
+        bottom: this.height * 0.855,
         left: 0,
         right: this.width,
       };

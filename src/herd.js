@@ -487,7 +487,7 @@
         const secR = P.HorseRenderer.getNameSecret(rightHorse.config.name);
         const bothShort = (secL === 'hedgehog' || secL === 'pig') && (secR === 'hedgehog' || secR === 'pig');
         const halfGap = (bothShort ? 66 : 102) * avgScale;
-        const dur = 5.2;
+        const dur = 6.8;
         leftHorse.social = {
           kind: 'kiss',
           partnerId: rightHorse.config.id,
